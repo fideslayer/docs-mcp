@@ -21,7 +21,7 @@ It caches the bundle in memory, refreshes it after `DOCS_REFRESH_SECONDS`, and s
 
 ## Tools
 
-- `search_docs` — searches title, description, and Markdown content. All query terms must match.
+- `search_docs` — searches title, description, and Markdown content. All query terms must match. It defaults to English and accepts an optional `locale` filter.
 - `fetch_doc` — returns one complete document by exact slug.
 - `list_sections` — lists all available documents and canonical URLs.
 
