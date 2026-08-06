@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DocsIndex {
     pub schema_version: u32,
     pub generated_at: String,
@@ -9,8 +10,13 @@ pub struct DocsIndex {
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Document {
     pub slug: String,
+    #[serde(default = "default_locale")]
+    pub locale: String,
+    #[serde(default, alias = "canonicalSlug")]
+    pub canonical_slug: String,
     pub title: String,
     pub description: String,
     pub audience: Option<String>,
@@ -36,7 +42,7 @@ impl DocsIndex {
         Ok(self)
     }
 
-    pub fn search(&self, query: &str, limit: usize) -> Vec<&Document> {
+    pub fn search(&self, query: &str, limit: usize, locale: Option<&str>) -> Vec<&Document> {
         let terms: Vec<_> = query
             .split_whitespace()
             .map(|term| term.to_lowercase())
@@ -46,6 +52,7 @@ impl DocsIndex {
         }
         self.documents
             .iter()
+            .filter(|document| locale.is_none_or(|value| document.locale == value))
             .filter(|document| {
                 let haystack = format!(
                     "{} {} {}",
@@ -63,6 +70,10 @@ impl DocsIndex {
     }
 }
 
+fn default_locale() -> String {
+    "en".into()
+}
+
 #[cfg(test)]
 mod tests {
     use super::{DocsIndex, Document};
@@ -74,6 +85,8 @@ mod tests {
             source: "test".into(),
             documents: vec![Document {
                 slug: "quickstart".into(),
+                locale: "en".into(),
+                canonical_slug: "quickstart".into(),
                 title: "Quickstart".into(),
                 description: "Create a Flow".into(),
                 audience: None,
@@ -86,10 +99,10 @@ mod tests {
     #[test]
     fn search_requires_all_terms_and_returns_documents() {
         let value = index();
-        let matches = value.search("create flow", 10);
+        let matches = value.search("create flow", 10, Some("en"));
         assert_eq!(matches.len(), 1);
         assert_eq!(matches[0].slug, "quickstart");
-        assert!(value.search("missing", 10).is_empty());
+        assert!(value.search("missing", 10, Some("en")).is_empty());
     }
 
     #[test]

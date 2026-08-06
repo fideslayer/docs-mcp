@@ -22,6 +22,8 @@ pub struct DocsMcp {
 pub struct SearchInput {
     /// Terms to search for in titles, descriptions, and Markdown content.
     pub query: String,
+    /// Optional locale filter. Defaults to English.
+    pub locale: Option<String>,
     /// Maximum number of matching documents to return.
     pub limit: Option<u8>,
 }
@@ -49,12 +51,15 @@ impl DocsMcp {
             Err(error) => return Ok(failure(error)),
         };
         let limit = input.limit.unwrap_or(10).clamp(1, 20) as usize;
+        let locale = input.locale.as_deref().unwrap_or("en");
         let documents = index
-            .search(&input.query, limit)
+            .search(&input.query, limit, Some(locale))
             .into_iter()
             .map(|document| {
                 json!({
                     "slug": document.slug,
+                    "locale": document.locale,
+                    "canonicalSlug": document.canonical_slug,
                     "title": document.title,
                     "description": document.description,
                     "url": document.url,
@@ -97,7 +102,15 @@ impl DocsMcp {
         let documents = index
             .documents
             .iter()
-            .map(|document| json!({ "slug": document.slug, "title": document.title, "url": document.url }))
+            .map(|document| {
+                json!({
+                    "slug": document.slug,
+                    "locale": document.locale,
+                    "canonicalSlug": document.canonical_slug,
+                    "title": document.title,
+                    "url": document.url,
+                })
+            })
             .collect::<Vec<_>>();
         Ok(success(json!({ "documents": documents })))
     }

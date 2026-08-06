@@ -11,11 +11,13 @@ use wiremock::{
 async fn fetches_and_validates_published_index() {
     let server = MockServer::start().await;
     let payload = serde_json::json!({
-        "schema_version": 1,
-        "generated_at": "now",
+        "schemaVersion": 1,
+        "generatedAt": "now",
         "source": "test",
         "documents": [{
             "slug": "quickstart",
+            "locale": "en",
+            "canonicalSlug": "quickstart",
             "title": "Quickstart",
             "description": "Start here",
             "audience": null,
@@ -40,4 +42,5 @@ async fn fetches_and_validates_published_index() {
     let index: DocsIndex = state.ensure_fresh().await.unwrap();
     assert_eq!(index.documents[0].slug, "quickstart");
     assert_eq!(index.documents[0].markdown, "Create a Flow.");
+    assert_eq!(index.documents[0].locale, "en");
 }
