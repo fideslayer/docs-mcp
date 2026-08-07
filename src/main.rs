@@ -3,16 +3,20 @@ use std::sync::Arc;
 use axum::{Json, Router, routing::get};
 use serde_json::json;
 use tokio::net::TcpListener;
+use tower_http::trace::TraceLayer;
 use tracing::info;
+
+mod telemetry;
 
 use fideslayer_docs_mcp::{config::Config, server::DocsMcp, state::AppState};
 use rmcp::transport::streamable_http_server::{
     StreamableHttpServerConfig, StreamableHttpService, session::local::LocalSessionManager,
 };
+use telemetry::init as init_telemetry;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    tracing_subscriber::fmt::init();
+    let _telemetry = init_telemetry("fideslayer-docs-mcp")?;
     let config = Config::from_env()?;
     let bind = config.bind;
     let state = Arc::new(AppState::new(config, reqwest::Client::new()));
@@ -24,7 +28,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     );
     let app = Router::new()
         .route("/health", get(health))
-        .nest_service("/mcp", mcp_service);
+        .nest_service("/mcp", mcp_service)
+        .layer(TraceLayer::new_for_http());
     let listener = TcpListener::bind(bind).await?;
     info!(%bind, "FidesLayer docs MCP listening");
     axum::serve(listener, app).await?;
