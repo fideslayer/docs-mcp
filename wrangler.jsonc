@@ -1,0 +1,40 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fideslayer-docs-mcp-cloudflare",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-08-07",
+  "containers": [
+    {
+      "class_name": "DocsMcpContainer",
+      "image": "./Dockerfile",
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "DOCS_MCP",
+        "class_name": "DocsMcpContainer"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["DocsMcpContainer"]
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "docs.fideslayer.com/mcp*",
+      "zone_name": "fideslayer.com"
+    },
+    {
+      "pattern": "docs.fideslayer.com/health",
+      "zone_name": "fideslayer.com"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}

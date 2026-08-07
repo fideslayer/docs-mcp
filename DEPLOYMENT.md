@@ -12,7 +12,7 @@ docs.fideslayer.com/mcp
 └── docs-mcp container → this service
 ```
 
-Put the container behind the production HTTP ingress used by FidesLayer (for example an ECS/Fargate service behind an HTTPS load balancer). Configure the ingress so only `/mcp` and `/health` reach this service, while the Pages origin continues to serve the documentation routes and generated artifacts.
+The Worker and Container deployment in `wrangler.jsonc` attaches only the `/mcp*` and `/health` routes to `docs.fideslayer.com`. Cloudflare Pages continues to serve the documentation routes and generated artifacts.
 
 The final public contract is:
 
@@ -37,9 +37,9 @@ No repository, GitHub, Cloudflare, or product credentials are required by this p
 
 1. Merge the docs-website change that generates and publishes `docs-index.json`.
 2. Verify the artifact is available at `https://docs.fideslayer.com/docs-index.json`.
-3. Build and deploy this container through the service's normal image pipeline.
-4. Verify `/health`.
-5. Send MCP `initialize`, `notifications/initialized`, and `tools/list` requests to `/mcp`.
+3. Merge this repository's `main` branch; GitHub Actions builds the Rust image, typechecks the Worker, and runs `wrangler deploy`.
+4. Verify `GET https://docs.fideslayer.com/health`.
+5. Send MCP `initialize`, `notifications/initialized`, and `tools/list` requests to `https://docs.fideslayer.com/mcp`.
 6. Call `search_docs` and verify returned URLs point to `docs.fideslayer.com`.
 
 Do not treat a healthy static website as proof that `/mcp` is deployed. Verify both origins independently.
