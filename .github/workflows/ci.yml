@@ -29,16 +29,22 @@ jobs:
       - name: Run Clippy
         run: cargo clippy --locked --all-targets --all-features -- -D warnings
 
-  container:
+  worker:
     needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build container
-        run: docker build --pull --tag fideslayer-docs-mcp:${{ github.sha }} .
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Worker dependencies
+        run: npm ci
+      - name: Typecheck Worker
+        run: npm run typecheck
 
   deploy:
-    needs: [test, container]
+    needs: [test, worker]
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     env:

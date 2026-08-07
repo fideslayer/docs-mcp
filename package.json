@@ -1,5 +1,5 @@
 {
-  "name": "fideslayer-docs-mcp-cloudflare",
+  "name": "fideslayer-docs-mcp-worker",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,8 @@
     "typecheck": "wrangler types && tsc --noEmit"
   },
   "dependencies": {
-    "@cloudflare/containers": "^0.3.7"
+    "@modelcontextprotocol/sdk": "^1.30.0",
+    "zod": "^4.1.12"
   },
   "devDependencies": {
     "typescript": "^5.9.2",
