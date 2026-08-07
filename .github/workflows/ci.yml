@@ -60,5 +60,5 @@ jobs:
         run: npm ci
       - name: Typecheck Worker
         run: npm run typecheck
-      - name: Deploy Worker and Container
+      - name: Deploy Worker
         run: npx wrangler deploy
