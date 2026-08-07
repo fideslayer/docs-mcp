@@ -38,14 +38,18 @@ function track(
   value = 0,
 ): void {
   if (!env.MCP_ANALYTICS) return;
-  const write = Promise.resolve(
-    env.MCP_ANALYTICS.writeDataPoint({
-      indexes: [event, status],
-      blobs: ["fideslayer-docs-mcp"],
-      doubles: [durationMs, value],
-    }),
-  ).catch((error) => console.error("analytics write failed", error));
-  waitUntil(write);
+  try {
+    const write = Promise.resolve(
+      env.MCP_ANALYTICS.writeDataPoint({
+        indexes: [event, status],
+        blobs: ["fideslayer-docs-mcp"],
+        doubles: [durationMs, value],
+      }),
+    ).catch((error) => console.error("analytics write failed", error));
+    waitUntil(write);
+  } catch (error) {
+    console.error("analytics write failed", error);
+  }
 }
 
 function indexRequest(url: string): Request {
