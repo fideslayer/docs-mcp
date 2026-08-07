@@ -7,6 +7,9 @@ license = "Apache-2.0"
 repository = "https://github.com/fideslayer/docs-mcp"
 readme = "README.md"
 
+[lints.clippy]
+uninlined_format_args = "deny"
+
 [dependencies]
 axum = "0.8"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
