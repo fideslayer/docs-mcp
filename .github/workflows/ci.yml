@@ -36,3 +36,23 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build container
         run: docker build --pull --tag fideslayer-docs-mcp:${{ github.sha }} .
+
+  deploy:
+    needs: [test, container]
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Worker dependencies
+        run: npm ci
+      - name: Typecheck Worker
+        run: npm run typecheck
+      - name: Deploy Worker and Container
+        run: npx wrangler deploy
