@@ -31,6 +31,20 @@ The ingress must preserve MCP `POST` and `GET` behavior, `Accept` and `Content-T
 
 The Worker reads `DOCS_INDEX_URL` (defaulting to `https://docs.fideslayer.com/docs-index.json`) and caches a validated index through the Cloudflare Cache API. Documentation changes therefore do not require a Worker redeploy after the published index refreshes.
 
+## Analytics
+
+The Worker has a `MCP_ANALYTICS` Analytics Engine binding backed by the `docs_mcp_analytics` dataset. Analytics writes are scheduled with `waitUntil` and do not delay MCP responses.
+
+Recorded event families are:
+
+- `http:health`, `http:mcp`, and `http:other`
+- `tool:search_docs`, `tool:fetch_doc`, and `tool:list_sections`
+- `docs_index` cache hits, refreshes, stale-cache fallbacks, and errors
+
+Each data point records an event/status index, request or tool duration, and a numeric result value such as result count or HTTP status. Raw queries, document contents, session IDs, and user identifiers are not recorded.
+
+Use the Cloudflare Workers Analytics/Analytics Engine dashboard or SQL API to query usage, latency, errors, tool adoption, and docs-index cache behavior.
+
 ## Production status
 
 The Worker is deployed and the public endpoints have been verified independently:

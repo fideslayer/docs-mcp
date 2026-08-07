@@ -4,6 +4,7 @@ import { z } from "zod";
 
 interface Env {
   MCP_SESSIONS: DurableObjectNamespace;
+  MCP_ANALYTICS?: AnalyticsEngineDataset;
   DOCS_INDEX_URL?: string;
   DOCS_REFRESH_SECONDS?: string;
 }
@@ -26,6 +27,26 @@ interface DocsIndex {
 
 const DEFAULT_INDEX_URL = "https://docs.fideslayer.com/docs-index.json";
 const DEFAULT_REFRESH_SECONDS = 300;
+type WaitUntil = (promise: Promise<unknown>) => void;
+
+function track(
+  env: Env,
+  waitUntil: WaitUntil,
+  event: string,
+  status: string,
+  durationMs = 0,
+  value = 0,
+): void {
+  if (!env.MCP_ANALYTICS) return;
+  const write = Promise.resolve(
+    env.MCP_ANALYTICS.writeDataPoint({
+      indexes: [event, status],
+      blobs: ["fideslayer-docs-mcp"],
+      doubles: [durationMs, value],
+    }),
+  ).catch((error) => console.error("analytics write failed", error));
+  waitUntil(write);
+}
 
 function indexRequest(url: string): Request {
   return new Request(url, { method: "GET" });
@@ -45,7 +66,7 @@ function validateIndex(value: unknown): DocsIndex {
   return index as DocsIndex;
 }
 
-async function loadIndex(env: Env): Promise<DocsIndex> {
+async function loadIndex(env: Env, waitUntil: WaitUntil): Promise<DocsIndex> {
   const url = env.DOCS_INDEX_URL ?? DEFAULT_INDEX_URL;
   const refreshSeconds = Number(env.DOCS_REFRESH_SECONDS ?? DEFAULT_REFRESH_SECONDS);
   const cache = (caches as CacheStorage & { default: Cache }).default;
@@ -54,6 +75,7 @@ async function loadIndex(env: Env): Promise<DocsIndex> {
   if (cached) {
     const fetchedAt = Number(cached.headers.get("x-docs-fetched-at") ?? 0);
     if (Date.now() - fetchedAt < refreshSeconds * 1000) {
+      track(env, waitUntil, "docs_index", "cache_hit");
       return validateIndex(await cached.json());
     }
   }
@@ -73,16 +95,19 @@ async function loadIndex(env: Env): Promise<DocsIndex> {
       },
     });
     await cache.put(key, cacheResponse);
+    track(env, waitUntil, "docs_index", "refresh", 0, index.documents.length);
     return index;
   } catch (error) {
     if (cached) {
+      track(env, waitUntil, "docs_index", "stale_cache");
       return validateIndex(await cached.json());
     }
+    track(env, waitUntil, "docs_index", "error");
     throw error;
   }
 }
 
-function createServer(env: Env): McpServer {
+function createServer(env: Env, waitUntil: WaitUntil): McpServer {
   const server = new McpServer({ name: "fideslayer-docs-mcp", version: "0.1.0" });
 
   server.registerTool(
@@ -95,8 +120,9 @@ function createServer(env: Env): McpServer {
       },
     },
     async ({ query, limit = 10 }) => {
+      const started = performance.now();
       try {
-        const index = await loadIndex(env);
+        const index = await loadIndex(env, waitUntil);
         const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
         const documents = terms.length === 0
           ? []
@@ -107,8 +133,10 @@ function createServer(env: Env): McpServer {
               })
               .slice(0, limit)
               .map(({ slug, title, description, url }) => ({ slug, title, description, url }));
+        track(env, waitUntil, "tool:search_docs", "ok", performance.now() - started, documents.length);
         return { content: [{ type: "text", text: JSON.stringify({ query, documents }) }] };
       } catch (error) {
+        track(env, waitUntil, "tool:search_docs", "error", performance.now() - started);
         return { isError: true, content: [{ type: "text", text: String(error) }] };
       }
     },
@@ -121,13 +149,17 @@ function createServer(env: Env): McpServer {
       inputSchema: { slug: z.string().describe("Exact document slug, for example quickstart or mcp.") },
     },
     async ({ slug }) => {
+      const started = performance.now();
       try {
-        const document = (await loadIndex(env)).documents.find((item) => item.slug === slug);
+        const document = (await loadIndex(env, waitUntil)).documents.find((item) => item.slug === slug);
         if (!document) {
+          track(env, waitUntil, "tool:fetch_doc", "not_found", performance.now() - started);
           return { isError: true, content: [{ type: "text", text: `documentation slug not found: ${slug}` }] };
         }
+        track(env, waitUntil, "tool:fetch_doc", "ok", performance.now() - started);
         return { content: [{ type: "text", text: JSON.stringify(document) }] };
       } catch (error) {
+        track(env, waitUntil, "tool:fetch_doc", "error", performance.now() - started);
         return { isError: true, content: [{ type: "text", text: String(error) }] };
       }
     },
@@ -140,10 +172,13 @@ function createServer(env: Env): McpServer {
       inputSchema: {},
     },
     async () => {
+      const started = performance.now();
       try {
-        const documents = (await loadIndex(env)).documents.map(({ slug, title, url }) => ({ slug, title, url }));
+        const documents = (await loadIndex(env, waitUntil)).documents.map(({ slug, title, url }) => ({ slug, title, url }));
+        track(env, waitUntil, "tool:list_sections", "ok", performance.now() - started, documents.length);
         return { content: [{ type: "text", text: JSON.stringify({ documents }) }] };
       } catch (error) {
+        track(env, waitUntil, "tool:list_sections", "error", performance.now() - started);
         return { isError: true, content: [{ type: "text", text: String(error) }] };
       }
     },
@@ -178,27 +213,38 @@ export class McpSessionDurableObject {
       this.transport = new WebStandardStreamableHTTPServerTransport({
         sessionIdGenerator: () => sessionId,
       });
-      await createServer(this.env).connect(this.transport);
+      await createServer(this.env, this.state.waitUntil.bind(this.state)).connect(this.transport);
     }
     return this.transport.handleRequest(request);
   }
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const waitUntil = ctx.waitUntil.bind(ctx);
     const { pathname } = new URL(request.url);
     if (pathname === "/health") {
+      track(env, waitUntil, "http:health", "ok");
       return jsonResponse({ status: "ok", service: "fideslayer-docs-mcp", endpoint: "/mcp" });
     }
     if (pathname !== "/mcp" && !pathname.startsWith("/mcp/")) {
+      track(env, waitUntil, "http:other", "not_found");
       return new Response("Not found", { status: 404 });
     }
 
+    const started = performance.now();
     const sessionId = request.headers.get("mcp-session-id") ?? crypto.randomUUID();
     const id = env.MCP_SESSIONS.idFromName(sessionId);
     const stub = env.MCP_SESSIONS.get(id);
     const headers = new Headers(request.headers);
     headers.set("x-mcp-session-id", sessionId);
-    return stub.fetch(new Request(request, { headers }));
+    try {
+      const response = await stub.fetch(new Request(request, { headers }));
+      track(env, waitUntil, "http:mcp", response.ok ? "ok" : "error", performance.now() - started, response.status);
+      return response;
+    } catch (error) {
+      track(env, waitUntil, "http:mcp", "exception", performance.now() - started);
+      throw error;
+    }
   },
 };

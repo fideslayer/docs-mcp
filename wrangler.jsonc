@@ -18,6 +18,12 @@
       "new_sqlite_classes": ["McpSessionDurableObject"]
     }
   ],
+  "analytics_engine_datasets": [
+    {
+      "binding": "MCP_ANALYTICS",
+      "dataset": "docs_mcp_analytics"
+    }
+  ],
   "routes": [
     {
       "pattern": "docs.fideslayer.com/mcp*",
