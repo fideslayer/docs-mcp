@@ -3,7 +3,6 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { z } from "zod";
 
 interface Env {
-  MCP_SESSIONS: DurableObjectNamespace;
   MCP_ANALYTICS?: AnalyticsEngineDataset;
   DOCS_INDEX_URL?: string;
   DOCS_REFRESH_SECONDS?: string;
@@ -198,31 +197,6 @@ function jsonResponse(value: unknown, init?: ResponseInit): Response {
   });
 }
 
-export class McpSessionDurableObject {
-  private readonly state: DurableObjectState;
-  private readonly env: Env;
-  private transport?: WebStandardStreamableHTTPServerTransport;
-
-  constructor(state: DurableObjectState, env: Env) {
-    this.state = state;
-    this.env = env;
-  }
-
-  async fetch(request: Request): Promise<Response> {
-    if (!this.transport) {
-      const sessionId = request.headers.get("x-mcp-session-id");
-      if (!sessionId) {
-        return jsonResponse({ error: "missing internal MCP session id" }, { status: 400 });
-      }
-      this.transport = new WebStandardStreamableHTTPServerTransport({
-        sessionIdGenerator: () => sessionId,
-      });
-      await createServer(this.env, this.state.waitUntil.bind(this.state)).connect(this.transport);
-    }
-    return this.transport.handleRequest(request);
-  }
-}
-
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const waitUntil = ctx.waitUntil.bind(ctx);
@@ -237,13 +211,10 @@ export default {
     }
 
     const started = performance.now();
-    const sessionId = request.headers.get("mcp-session-id") ?? crypto.randomUUID();
-    const id = env.MCP_SESSIONS.idFromName(sessionId);
-    const stub = env.MCP_SESSIONS.get(id);
-    const headers = new Headers(request.headers);
-    headers.set("x-mcp-session-id", sessionId);
     try {
-      const response = await stub.fetch(new Request(request, { headers }));
+      const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+      await createServer(env, waitUntil).connect(transport);
+      const response = await transport.handleRequest(request);
       track(env, waitUntil, "http:mcp", response.ok ? "ok" : "error", performance.now() - started, response.status);
       return response;
     } catch (error) {
