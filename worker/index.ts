@@ -35,13 +35,14 @@ function track(
   status: string,
   durationMs = 0,
   value = 0,
+  documentSlug?: string,
 ): void {
   if (!env.MCP_ANALYTICS) return;
   try {
     const write = Promise.resolve(
       env.MCP_ANALYTICS.writeDataPoint({
-        indexes: [event, status],
-        blobs: ["fideslayer-docs-mcp"],
+        indexes: [event],
+        blobs: ["fideslayer-docs-mcp", status, documentSlug ?? ""],
         doubles: [durationMs, value],
       }),
     ).catch((error) => console.error("analytics write failed", error));
@@ -49,6 +50,12 @@ function track(
   } catch (error) {
     console.error("analytics write failed", error);
   }
+}
+
+function trackSearchResults(env: Env, waitUntil: WaitUntil, documents: Array<Pick<Document, "slug">>): void {
+  documents.forEach((document, rank) => {
+    track(env, waitUntil, "document:search_result", "returned", 0, rank + 1, document.slug);
+  });
 }
 
 function indexRequest(url: string): Request {
@@ -137,6 +144,7 @@ function createServer(env: Env, waitUntil: WaitUntil): McpServer {
               .slice(0, limit)
               .map(({ slug, title, description, url }) => ({ slug, title, description, url }));
         track(env, waitUntil, "tool:search_docs", "ok", performance.now() - started, documents.length);
+        trackSearchResults(env, waitUntil, documents);
         return { content: [{ type: "text", text: JSON.stringify({ query, documents }) }] };
       } catch (error) {
         track(env, waitUntil, "tool:search_docs", "error", performance.now() - started);
@@ -159,7 +167,7 @@ function createServer(env: Env, waitUntil: WaitUntil): McpServer {
           track(env, waitUntil, "tool:fetch_doc", "not_found", performance.now() - started);
           return { isError: true, content: [{ type: "text", text: `documentation slug not found: ${slug}` }] };
         }
-        track(env, waitUntil, "tool:fetch_doc", "ok", performance.now() - started);
+        track(env, waitUntil, "tool:fetch_doc", "ok", performance.now() - started, 0, document.slug);
         return { content: [{ type: "text", text: JSON.stringify(document) }] };
       } catch (error) {
         track(env, waitUntil, "tool:fetch_doc", "error", performance.now() - started);
