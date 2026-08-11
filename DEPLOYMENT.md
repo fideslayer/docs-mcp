@@ -39,11 +39,54 @@ Recorded event families are:
 
 - `http:health`, `http:mcp`, and `http:other`
 - `tool:search_docs`, `tool:fetch_doc`, and `tool:list_sections`
+- `document:search_result` and `document:fetch_doc` for aggregate documentation-demand review
 - `docs_index` cache hits, refreshes, stale-cache fallbacks, and errors
 
-Each data point records an event/status index, request or tool duration, and a numeric result value such as result count or HTTP status. Raw queries, document contents, session IDs, and user identifiers are not recorded.
+Each data point uses `index1` for the event family, `blob1` for the fixed service identity, `blob2` for the outcome, and `blob3` only for a known public documentation slug. `double1`/`double2` hold duration and a context-specific value. Tool-call values are result counts or HTTP status; search-result values are one-based ranks. Raw queries, document contents, session IDs, user identifiers, and unknown requested slugs are not recorded.
 
-Use the Cloudflare Workers Analytics/Analytics Engine dashboard or SQL API to query usage, latency, errors, tool adoption, and docs-index cache behavior.
+### Adoption review
+
+Use the Cloudflare Analytics Engine SQL API to review the last 30 days after the new telemetry has propagated. The tool query shows which agent capabilities are adopted; `document:fetch_doc` is the strongest signal of explicitly requested documentation, while `document:search_result` shows documentation surfaced by searches and its average rank. `list_sections` represents discovery of the catalog, not demand for every document it returns.
+
+```sql
+-- Tool adoption and outcome
+SELECT
+  index1 AS event,
+  blob2 AS outcome,
+  SUM(_sample_interval) AS calls,
+  SUM(_sample_interval * double1) / SUM(_sample_interval) AS average_duration_ms,
+  SUM(_sample_interval * double2) / SUM(_sample_interval) AS average_value
+FROM docs_mcp_analytics
+WHERE timestamp >= NOW() - INTERVAL '30' DAY
+  AND index1 IN ('tool:search_docs', 'tool:fetch_doc', 'tool:list_sections')
+GROUP BY event, outcome
+ORDER BY calls DESC;
+
+-- Documentation agents explicitly fetched: the primary demand signal
+SELECT
+  blob3 AS document_slug,
+  SUM(_sample_interval) AS fetches
+FROM docs_mcp_analytics
+WHERE timestamp >= NOW() - INTERVAL '30' DAY
+  AND index1 = 'document:fetch_doc'
+  AND blob3 != ''
+GROUP BY document_slug
+ORDER BY fetches DESC;
+
+-- Documentation frequently surfaced by searches; lower rank means a stronger match
+SELECT
+  blob3 AS document_slug,
+  SUM(_sample_interval) AS search_results,
+  SUM(_sample_interval * double2) / SUM(_sample_interval) AS average_search_rank
+FROM docs_mcp_analytics
+WHERE timestamp >= NOW() - INTERVAL '30' DAY
+  AND index1 = 'document:search_result'
+  AND blob3 != ''
+GROUP BY document_slug
+ORDER BY search_results DESC, average_search_rank ASC;
+```
+
+Do not infer unique users or a search-to-fetch conversion rate: the docs MCP is stateless and deliberately records no session or user identifier. The dashboard or SQL review should distinguish low `fetch_doc` volume from no demand before prioritizing documentation changes.
 
 ## Production status
 
