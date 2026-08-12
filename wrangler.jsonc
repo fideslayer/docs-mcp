@@ -4,6 +4,16 @@
   "account_id": "64111f8495bdc4dd38e599db67827024",
   "main": "worker/index.ts",
   "compatibility_date": "2026-08-07",
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["McpSessionDurableObject"]
+    },
+    {
+      "tag": "v2-remove-mcp-session-durable-object",
+      "deleted_classes": ["McpSessionDurableObject"]
+    }
+  ],
   "analytics_engine_datasets": [
     {
       "binding": "MCP_ANALYTICS",
