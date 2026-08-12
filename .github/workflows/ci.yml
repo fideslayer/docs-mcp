@@ -24,8 +24,9 @@ jobs:
           components: rustfmt, clippy
       - name: Check formatting
         run: cargo fmt --all -- --check
+      - uses: taiki-e/install-action@nextest
       - name: Run tests
-        run: cargo test --locked
+        run: cargo nextest run --locked
       - name: Run Clippy
         run: cargo clippy --locked --all-targets --all-features -- -D warnings
 

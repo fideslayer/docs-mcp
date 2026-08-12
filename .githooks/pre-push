@@ -1,0 +1,14 @@
+#!/usr/bin/env sh
+set -eu
+
+repo_root=$(git rev-parse --show-toplevel)
+cd "$repo_root"
+
+printf '%s\n' 'Running Rust pre-push validation...'
+printf '%s\n' '→ cargo fmt --all -- --check'
+cargo fmt --all -- --check
+printf '%s\n' '→ cargo nextest run --locked'
+cargo nextest run --locked
+printf '%s\n' '→ cargo clippy --locked --all-targets --all-features -- -D warnings'
+cargo clippy --locked --all-targets --all-features -- -D warnings
+printf '%s\n' 'Pre-push validation passed.'
