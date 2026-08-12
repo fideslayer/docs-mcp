@@ -28,7 +28,7 @@ It caches the bundle in memory, refreshes it after `DOCS_REFRESH_SECONDS`, and s
 ## Local development
 
 ```sh
-cargo test
+cargo nextest run --locked
 cargo run
 ```
 
