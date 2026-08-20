@@ -11,4 +11,11 @@ printf '%s\n' '→ cargo nextest run --locked'
 cargo nextest run --locked
 printf '%s\n' '→ cargo clippy --locked --all-targets --all-features -- -D warnings'
 cargo clippy --locked --all-targets --all-features -- -D warnings
+printf '%s\n' 'Running Worker pre-push validation...'
+if [ ! -d node_modules ]; then
+    printf '%s\n' '→ npm ci'
+    npm ci
+fi
+printf '%s\n' '→ npm run typecheck'
+npm run typecheck
 printf '%s\n' 'Pre-push validation passed.'
