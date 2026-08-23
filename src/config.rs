@@ -6,6 +6,7 @@ use thiserror::Error;
 pub struct Config {
     pub bind: SocketAddr,
     pub docs_index_url: String,
+    pub allowed_origins: Vec<String>,
     pub refresh_interval: Duration,
 }
 
@@ -29,6 +30,7 @@ impl Config {
                 "must use https".into(),
             ));
         }
+        let allowed_origins = allowed_origins(&docs_index_url)?;
         let refresh_seconds = env::var("DOCS_REFRESH_SECONDS")
             .unwrap_or_else(|_| "300".into())
             .parse::<u64>()
@@ -42,7 +44,74 @@ impl Config {
         Ok(Self {
             bind,
             docs_index_url,
+            allowed_origins,
             refresh_interval: Duration::from_secs(refresh_seconds),
         })
+    }
+}
+
+fn allowed_origins(docs_index_url: &str) -> Result<Vec<String>, ConfigError> {
+    let mut origins = vec![origin("DOCS_INDEX_URL", docs_index_url, true)?];
+    if let Ok(configured) = env::var("DOCS_MCP_ALLOWED_ORIGINS") {
+        for value in configured
+            .split(',')
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+        {
+            let origin = origin("DOCS_MCP_ALLOWED_ORIGINS", value, false)?;
+            if !origins.contains(&origin) {
+                origins.push(origin);
+            }
+        }
+    }
+    Ok(origins)
+}
+
+fn origin(variable: &'static str, value: &str, allow_path: bool) -> Result<String, ConfigError> {
+    let uri = value
+        .parse::<http::Uri>()
+        .map_err(|error| ConfigError::Invalid(variable, error.to_string()))?;
+    let scheme = uri
+        .scheme_str()
+        .ok_or_else(|| ConfigError::Invalid(variable, "must include a scheme".into()))?;
+    let authority = uri
+        .authority()
+        .ok_or_else(|| ConfigError::Invalid(variable, "must include an authority".into()))?;
+    if !allow_path && (uri.path() != "/" || uri.query().is_some()) {
+        return Err(ConfigError::Invalid(
+            variable,
+            "entries must be origins without a path or query".into(),
+        ));
+    }
+    Ok(format!("{scheme}://{authority}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::origin;
+
+    #[test]
+    fn derives_the_docs_site_origin_from_the_index_url() {
+        assert_eq!(
+            origin(
+                "DOCS_INDEX_URL",
+                "https://docs.fideslayer.com/docs-index.json",
+                true
+            )
+            .unwrap(),
+            "https://docs.fideslayer.com"
+        );
+    }
+
+    #[test]
+    fn rejects_configured_origins_with_paths() {
+        assert!(
+            origin(
+                "DOCS_MCP_ALLOWED_ORIGINS",
+                "https://app.fideslayer.com/mcp",
+                false
+            )
+            .is_err()
+        );
     }
 }

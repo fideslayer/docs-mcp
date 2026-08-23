@@ -49,6 +49,7 @@ Use a local or test HTTPS URL for the production-style source. The service accep
 |---|---|---|
 | `DOCS_MCP_BIND` | `127.0.0.1:8090` | Listener address |
 | `DOCS_INDEX_URL` | `https://docs.fideslayer.com/docs-index.json` | Published docs bundle |
+| `DOCS_MCP_ALLOWED_ORIGINS` | docs-site origin | Comma-separated browser origins permitted to call `/mcp` |
 | `DOCS_REFRESH_SECONDS` | `300` | Cache refresh interval |
 
 ## Container

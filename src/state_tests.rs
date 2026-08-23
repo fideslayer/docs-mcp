@@ -34,6 +34,7 @@ async fn fetches_and_validates_published_index() {
         Config {
             bind: "127.0.0.1:8090".parse().unwrap(),
             docs_index_url: format!("{}/docs-index.json", server.uri()),
+            allowed_origins: vec![server.uri()],
             refresh_interval: Duration::from_secs(300),
         },
         Client::new(),
