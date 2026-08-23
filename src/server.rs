@@ -1,9 +1,9 @@
-use std::sync::Arc;
+use std::{borrow::Cow, sync::Arc};
 
 use rmcp::{
     ErrorData as McpError, RoleServer,
     handler::server::wrapper::Parameters,
-    model::{CallToolResult, ContentBlock},
+    model::{CallToolResult, ContentBlock, ProtocolVersion},
     service::RequestContext,
     tool, tool_handler, tool_router,
 };
@@ -117,7 +117,11 @@ impl DocsMcp {
 }
 
 #[tool_handler(router = Self::tool_router())]
-impl rmcp::ServerHandler for DocsMcp {}
+impl rmcp::ServerHandler for DocsMcp {
+    fn supported_protocol_versions(&self) -> Cow<'static, [ProtocolVersion]> {
+        Cow::Borrowed(&[ProtocolVersion::V_2026_07_28])
+    }
+}
 
 fn success(value: serde_json::Value) -> CallToolResult {
     CallToolResult::success(vec![ContentBlock::text(value.to_string())])
@@ -129,7 +133,12 @@ fn failure(message: impl Into<String>) -> CallToolResult {
 
 #[cfg(test)]
 mod tests {
+    use std::{sync::Arc, time::Duration};
+
+    use rmcp::ServerHandler;
+
     use super::DocsMcp;
+    use crate::{config::Config, state::AppState};
 
     #[test]
     fn tool_router_exposes_docs_tools() {
@@ -141,5 +150,24 @@ mod tests {
         assert!(names.iter().any(|name| name == "search_docs"));
         assert!(names.iter().any(|name| name == "fetch_doc"));
         assert!(names.iter().any(|name| name == "list_sections"));
+    }
+
+    #[test]
+    fn advertises_only_the_modern_protocol_version() {
+        let state = Arc::new(AppState::new(
+            Config {
+                bind: "127.0.0.1:8090".parse().unwrap(),
+                docs_index_url: "https://docs.fideslayer.com/docs-index.json".into(),
+                allowed_origins: vec!["https://docs.fideslayer.com".into()],
+                refresh_interval: Duration::from_secs(300),
+            },
+            reqwest::Client::new(),
+        ));
+        let versions = DocsMcp::new(state).supported_protocol_versions();
+
+        assert_eq!(
+            versions.as_ref(),
+            [rmcp::model::ProtocolVersion::V_2026_07_28]
+        );
     }
 }
