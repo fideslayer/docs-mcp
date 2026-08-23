@@ -10,7 +10,7 @@ mod telemetry;
 
 use fideslayer_docs_mcp::{config::Config, server::DocsMcp, state::AppState};
 use rmcp::transport::streamable_http_server::{
-    StreamableHttpServerConfig, StreamableHttpService, session::local::LocalSessionManager,
+    StreamableHttpServerConfig, StreamableHttpService, session::never::NeverSessionManager,
 };
 use telemetry::init as init_telemetry;
 
@@ -23,8 +23,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mcp_state = state.clone();
     let mcp_service = StreamableHttpService::new(
         move || Ok(DocsMcp::new(mcp_state.clone())),
-        LocalSessionManager::default().into(),
-        StreamableHttpServerConfig::default(),
+        NeverSessionManager::default().into(),
+        StreamableHttpServerConfig::default().with_legacy_session_mode(false),
     );
     let app = Router::new()
         .route("/health", get(health))
