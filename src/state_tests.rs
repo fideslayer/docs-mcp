@@ -8,6 +8,28 @@ use wiremock::{
 };
 
 #[tokio::test]
+async fn returns_fetch_error_when_initial_index_load_fails() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/docs-index.json"))
+        .respond_with(ResponseTemplate::new(503))
+        .mount(&server)
+        .await;
+    let state = AppState::new(
+        Config {
+            bind: "127.0.0.1:8090".parse().unwrap(),
+            docs_index_url: format!("{}/docs-index.json", server.uri()),
+            allowed_origins: vec![server.uri()],
+            refresh_interval: Duration::from_secs(300),
+        },
+        Client::new(),
+    );
+
+    let error = state.ensure_fresh().await.unwrap_err();
+    assert!(error.starts_with("docs index returned an error:"));
+}
+
+#[tokio::test]
 async fn fetches_and_validates_published_index() {
     let server = MockServer::start().await;
     let payload = serde_json::json!({
