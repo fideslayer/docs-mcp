@@ -114,4 +114,16 @@ mod tests {
             .is_err()
         );
     }
+
+    #[test]
+    fn rejects_configured_origins_with_queries() {
+        assert!(
+            origin(
+                "DOCS_MCP_ALLOWED_ORIGINS",
+                "https://app.fideslayer.com?preview=true",
+                false
+            )
+            .is_err()
+        );
+    }
 }
