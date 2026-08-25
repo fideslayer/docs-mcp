@@ -17,42 +17,40 @@ The service downloads the generated documentation bundle from the public docs si
 https://docs.fideslayer.com/docs-index.json
 ```
 
-It caches the bundle in memory, refreshes it after `DOCS_REFRESH_SECONDS`, and serves the last known good cache if a later refresh fails.
+It caches the bundle with the Cloudflare Cache API, refreshes it after `DOCS_REFRESH_SECONDS`, and serves the last known good cache if a later refresh fails.
 
 ## Tools
 
-- `search_docs` — searches title, description, and Markdown content. All query terms must match. It defaults to English and accepts an optional `locale` filter.
+- `search_docs` — searches title, description, and Markdown content. All query terms must match; an optional `limit` caps results at 20 documents.
 - `fetch_doc` — returns one complete document by exact slug.
 - `list_sections` — lists all available documents and canonical URLs.
 
 ## Local development
 
 ```sh
-cargo nextest run --locked
 npm ci
 npm run typecheck
-cargo run
+npm run dev
 ```
 
-The default local endpoints are:
+Wrangler serves the Worker locally at `http://127.0.0.1:8787` by default. The available endpoints are:
 
 ```text
-GET  http://127.0.0.1:8090/health
-POST http://127.0.0.1:8090/mcp
+GET  http://127.0.0.1:8787/health
+POST http://127.0.0.1:8787/mcp
 ```
 
 `/mcp` implements the MCP 2026-07-28 Streamable HTTP transport. It is stateless: every request carries its own protocol metadata and the service neither creates nor accepts `Mcp-Session-Id` values. Modern HTTP clients must send the matching `MCP-Protocol-Version` and `Mcp-Method` headers (plus `Mcp-Name` for `tools/call`).
 
-Use a local or test HTTPS URL for the production-style source. The service accepts the source URL through `DOCS_INDEX_URL`; the configuration rejects non-HTTPS values when loaded from the environment.
+Set `DOCS_INDEX_URL` to use a local or test documentation-index source during development.
 
 ## Configuration
 
 | Variable | Default | Description |
 |---|---|---|
-| `DOCS_MCP_BIND` | `127.0.0.1:8090` | Listener address |
 | `DOCS_INDEX_URL` | `https://docs.fideslayer.com/docs-index.json` | Published docs bundle |
-| `DOCS_MCP_ALLOWED_ORIGINS` | docs-site origin | Comma-separated browser origins permitted to call `/mcp` |
 | `DOCS_REFRESH_SECONDS` | `300` | Cache refresh interval |
+| `MCP_ANALYTICS` | configured in `wrangler.jsonc` | Analytics Engine binding for operational telemetry |
 
 ## Deployment
 
