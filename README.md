@@ -29,6 +29,8 @@ It caches the bundle in memory, refreshes it after `DOCS_REFRESH_SECONDS`, and s
 
 ```sh
 cargo nextest run --locked
+npm ci
+npm run typecheck
 cargo run
 ```
 
