@@ -52,11 +52,6 @@ Use a local or test HTTPS URL for the production-style source. The service accep
 | `DOCS_MCP_ALLOWED_ORIGINS` | docs-site origin | Comma-separated browser origins permitted to call `/mcp` |
 | `DOCS_REFRESH_SECONDS` | `300` | Cache refresh interval |
 
-## Container
+## Deployment
 
-```sh
-docker build -t fideslayer-docs-mcp .
-docker run --rm -p 8090:8090 fideslayer-docs-mcp
-```
-
-See `DEPLOYMENT.md` for the hostname and routing contract.
+The production service is a native Cloudflare Worker; it does not use a Docker image or container runtime. See `DEPLOYMENT.md` for the hostname and routing contract.
