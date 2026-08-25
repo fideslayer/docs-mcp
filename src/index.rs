@@ -111,4 +111,14 @@ mod tests {
         value.schema_version = 2;
         assert!(value.validate().is_err());
     }
+
+    #[test]
+    fn validation_rejects_empty_document_slugs() {
+        let mut value = index();
+        value.documents[0].slug.clear();
+        assert_eq!(
+            value.validate().unwrap_err(),
+            "docs index contains an empty slug"
+        );
+    }
 }
