@@ -121,4 +121,24 @@ mod tests {
             "docs index contains an empty slug"
         );
     }
+
+    #[test]
+    fn deserializes_legacy_documents_without_canonical_slug() {
+        let value: DocsIndex = serde_json::from_value(serde_json::json!({
+            "schemaVersion": 1,
+            "generatedAt": "now",
+            "source": "test",
+            "documents": [{
+                "slug": "quickstart",
+                "title": "Quickstart",
+                "description": "Start here",
+                "audience": null,
+                "url": "https://docs.fideslayer.com/quickstart/",
+                "markdown": "Create a Flow."
+            }]
+        }))
+        .expect("legacy docs index should deserialize");
+
+        assert_eq!(value.documents[0].canonical_slug, "");
+    }
 }
