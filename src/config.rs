@@ -126,4 +126,14 @@ mod tests {
             .is_err()
         );
     }
+
+    #[test]
+    fn rejects_origins_without_a_scheme_or_authority() {
+        for value in ["//app.fideslayer.com", "https:/"] {
+            assert!(
+                origin("DOCS_MCP_ALLOWED_ORIGINS", value, false).is_err(),
+                "expected malformed origin {value} to be rejected"
+            );
+        }
+    }
 }
