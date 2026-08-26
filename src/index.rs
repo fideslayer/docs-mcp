@@ -139,6 +139,7 @@ mod tests {
         }))
         .expect("legacy docs index should deserialize");
 
+        assert_eq!(value.documents[0].locale, "en");
         assert_eq!(value.documents[0].canonical_slug, "");
     }
 }
