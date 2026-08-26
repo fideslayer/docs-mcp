@@ -89,3 +89,44 @@ async fn fetches_and_validates_published_index() {
     assert_eq!(index.documents[0].markdown, "Create a Flow.");
     assert_eq!(index.documents[0].locale, "en");
 }
+
+#[tokio::test]
+async fn reuses_a_fresh_cached_index_without_another_request() {
+    let server = MockServer::start().await;
+    let payload = serde_json::json!({
+        "schemaVersion": 1,
+        "generatedAt": "now",
+        "source": "test",
+        "documents": [{
+            "slug": "quickstart",
+            "locale": "en",
+            "canonicalSlug": "quickstart",
+            "title": "Quickstart",
+            "description": "Start here",
+            "audience": null,
+            "url": "https://docs.fideslayer.com/quickstart/",
+            "markdown": "Create a Flow."
+        }]
+    });
+    Mock::given(method("GET"))
+        .and(path("/docs-index.json"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(payload))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let state = AppState::new(
+        Config {
+            bind: "127.0.0.1:8090".parse().unwrap(),
+            docs_index_url: format!("{}/docs-index.json", server.uri()),
+            allowed_origins: vec![server.uri()],
+            refresh_interval: Duration::from_secs(300),
+        },
+        Client::new(),
+    );
+
+    let first = state.ensure_fresh().await.unwrap();
+    let second = state.ensure_fresh().await.unwrap();
+
+    assert_eq!(first.documents[0].slug, second.documents[0].slug);
+    server.verify().await;
+}
