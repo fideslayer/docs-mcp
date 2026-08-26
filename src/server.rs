@@ -142,14 +142,14 @@ mod tests {
 
     #[test]
     fn tool_router_exposes_docs_tools() {
-        let names = DocsMcp::tool_router()
+        let mut names = DocsMcp::tool_router()
             .list_all()
             .into_iter()
             .map(|tool| tool.name.to_string())
             .collect::<Vec<_>>();
-        assert!(names.iter().any(|name| name == "search_docs"));
-        assert!(names.iter().any(|name| name == "fetch_doc"));
-        assert!(names.iter().any(|name| name == "list_sections"));
+        names.sort();
+
+        assert_eq!(names, ["fetch_doc", "list_sections", "search_docs"]);
     }
 
     #[test]
