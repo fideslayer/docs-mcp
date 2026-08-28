@@ -106,6 +106,19 @@ mod tests {
     }
 
     #[test]
+    fn gets_documents_by_exact_slug() {
+        let value = index();
+
+        assert_eq!(
+            value
+                .get("quickstart")
+                .map(|document| document.title.as_str()),
+            Some("Quickstart")
+        );
+        assert!(value.get("Quickstart").is_none());
+    }
+
+    #[test]
     fn search_filters_matching_documents_by_locale() {
         let mut value = index();
         value.documents.push(Document {
