@@ -46,11 +46,15 @@ Set `DOCS_INDEX_URL` to use a local or test documentation-index source during de
 
 ## Configuration
 
-| Variable | Default | Description |
-|---|---|---|
-| `DOCS_INDEX_URL` | `https://docs.fideslayer.com/docs-index.json` | Published docs bundle |
-| `DOCS_REFRESH_SECONDS` | `300` | Cache refresh interval |
-| `MCP_ANALYTICS` | configured in `wrangler.jsonc` | Analytics Engine binding for operational telemetry |
+| Variable | Runtime | Default | Description |
+|---|---|---|---|
+| `DOCS_INDEX_URL` | Worker and Rust binary | `https://docs.fideslayer.com/docs-index.json` | Published docs bundle |
+| `DOCS_REFRESH_SECONDS` | Worker and Rust binary | `300` | Cache refresh interval |
+| `MCP_ANALYTICS` | Worker | configured in `wrangler.jsonc` | Analytics Engine binding for operational telemetry |
+| `DOCS_MCP_BIND` | Rust binary | `127.0.0.1:8090` | Local HTTP bind address; the Worker does not read this variable |
+| `DOCS_MCP_ALLOWED_ORIGINS` | Rust binary | unset | Optional comma-separated extra index origins. Each value must be an origin without a path or query; duplicates are ignored. |
+
+The Worker uses only its Worker-specific bindings and `DOCS_INDEX_*` variables. The Rust binary derives the published index origin automatically and accepts `DOCS_MCP_ALLOWED_ORIGINS` only when local development needs additional trusted origins.
 
 ## Deployment
 
