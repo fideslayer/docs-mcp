@@ -30,7 +30,8 @@ impl Config {
                 "must use https".into(),
             ));
         }
-        let allowed_origins = allowed_origins(&docs_index_url)?;
+        let configured_origins = env::var("DOCS_MCP_ALLOWED_ORIGINS").ok();
+        let allowed_origins = allowed_origins(&docs_index_url, configured_origins.as_deref())?;
         let refresh_seconds = env::var("DOCS_REFRESH_SECONDS")
             .unwrap_or_else(|_| "300".into())
             .parse::<u64>()
@@ -50,9 +51,12 @@ impl Config {
     }
 }
 
-fn allowed_origins(docs_index_url: &str) -> Result<Vec<String>, ConfigError> {
+fn allowed_origins(
+    docs_index_url: &str,
+    configured_origins: Option<&str>,
+) -> Result<Vec<String>, ConfigError> {
     let mut origins = vec![origin("DOCS_INDEX_URL", docs_index_url, true)?];
-    if let Ok(configured) = env::var("DOCS_MCP_ALLOWED_ORIGINS") {
+    if let Some(configured) = configured_origins {
         for value in configured
             .split(',')
             .map(str::trim)
@@ -88,7 +92,22 @@ fn origin(variable: &'static str, value: &str, allow_path: bool) -> Result<Strin
 
 #[cfg(test)]
 mod tests {
-    use super::origin;
+    use super::{allowed_origins, origin};
+
+    #[test]
+    fn deduplicates_configured_origins_after_trimming() {
+        assert_eq!(
+            allowed_origins(
+                "https://docs.fideslayer.com/docs-index.json",
+                Some(" https://app.fideslayer.com, https://docs.fideslayer.com, https://app.fideslayer.com "),
+            )
+            .unwrap(),
+            vec![
+                "https://docs.fideslayer.com".to_owned(),
+                "https://app.fideslayer.com".to_owned(),
+            ]
+        );
+    }
 
     #[test]
     fn derives_the_docs_site_origin_from_the_index_url() {
