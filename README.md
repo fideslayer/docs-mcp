@@ -33,6 +33,17 @@ npm run typecheck
 npm run dev
 ```
 
+To exercise the native Rust server independently, run:
+
+```sh
+cargo fmt --all -- --check
+cargo nextest run --locked
+cargo clippy --locked --all-targets --all-features -- -D warnings
+cargo run
+```
+
+The Rust server listens on `http://127.0.0.1:8090` by default; set `DOCS_MCP_BIND` to use a different local address.
+
 Wrangler serves the Worker locally at `http://127.0.0.1:8787` by default. The available endpoints are:
 
 ```text
