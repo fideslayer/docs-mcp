@@ -97,6 +97,55 @@ async fn serves_stale_cache_when_refresh_response_is_malformed() {
 }
 
 #[tokio::test]
+async fn serves_stale_cache_when_refresh_times_out() {
+    let server = MockServer::start().await;
+    let payload = serde_json::json!({
+        "schemaVersion": 1,
+        "generatedAt": "now",
+        "source": "test",
+        "documents": [{
+            "slug": "quickstart",
+            "locale": "en",
+            "canonicalSlug": "quickstart",
+            "title": "Quickstart",
+            "description": "Start here",
+            "audience": null,
+            "url": "https://docs.fideslayer.com/quickstart/",
+            "markdown": "Create a Flow."
+        }]
+    });
+    Mock::given(method("GET"))
+        .and(path("/docs-index.json"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(payload))
+        .mount(&server)
+        .await;
+    let client = Client::builder()
+        .timeout(Duration::from_millis(10))
+        .build()
+        .unwrap();
+    let state = AppState::new(
+        Config {
+            bind: "127.0.0.1:8090".parse().unwrap(),
+            docs_index_url: format!("{}/docs-index.json", server.uri()),
+            allowed_origins: vec![server.uri()],
+            refresh_interval: Duration::ZERO,
+        },
+        client,
+    );
+
+    state.ensure_fresh().await.unwrap();
+    server.reset().await;
+    Mock::given(method("GET"))
+        .and(path("/docs-index.json"))
+        .respond_with(ResponseTemplate::new(200).set_delay(Duration::from_secs(1)))
+        .mount(&server)
+        .await;
+
+    let stale = state.ensure_fresh().await.unwrap();
+    assert_eq!(stale.documents[0].slug, "quickstart");
+}
+
+#[tokio::test]
 async fn serves_stale_cache_when_refresh_returns_an_http_error() {
     let server = MockServer::start().await;
     let payload = serde_json::json!({

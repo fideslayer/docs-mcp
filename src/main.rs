@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 use axum::{Json, Router, routing::get};
 use serde_json::json;
@@ -20,7 +20,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = Config::from_env()?;
     let bind = config.bind;
     let allowed_origins = config.allowed_origins.clone();
-    let state = Arc::new(AppState::new(config, reqwest::Client::new()));
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(10))
+        .build()?;
+    let state = Arc::new(AppState::new(config, client));
     let mcp_state = state.clone();
     let mcp_service = StreamableHttpService::new(
         move || Ok(DocsMcp::new(mcp_state.clone())),
