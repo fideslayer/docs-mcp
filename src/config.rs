@@ -22,14 +22,10 @@ impl Config {
             .unwrap_or_else(|_| "127.0.0.1:8090".into())
             .parse::<SocketAddr>()
             .map_err(|error| ConfigError::Invalid("DOCS_MCP_BIND", error.to_string()))?;
-        let docs_index_url = env::var("DOCS_INDEX_URL")
-            .unwrap_or_else(|_| "https://docs.fideslayer.com/docs-index.json".into());
-        if !docs_index_url.starts_with("https://") {
-            return Err(ConfigError::Invalid(
-                "DOCS_INDEX_URL",
-                "must use https".into(),
-            ));
-        }
+        let docs_index_url = docs_index_url(
+            env::var("DOCS_INDEX_URL")
+                .unwrap_or_else(|_| "https://docs.fideslayer.com/docs-index.json".into()),
+        )?;
         let allowed_origins = allowed_origins(&docs_index_url)?;
         let refresh_seconds = env::var("DOCS_REFRESH_SECONDS")
             .unwrap_or_else(|_| "300".into())
@@ -48,6 +44,17 @@ impl Config {
             refresh_interval: Duration::from_secs(refresh_seconds),
         })
     }
+}
+
+fn docs_index_url(value: String) -> Result<String, ConfigError> {
+    if !value.starts_with("https://") {
+        return Err(ConfigError::Invalid(
+            "DOCS_INDEX_URL",
+            "must use https".into(),
+        ));
+    }
+    origin("DOCS_INDEX_URL", &value, true)?;
+    Ok(value)
 }
 
 fn allowed_origins(docs_index_url: &str) -> Result<Vec<String>, ConfigError> {
@@ -88,7 +95,17 @@ fn origin(variable: &'static str, value: &str, allow_path: bool) -> Result<Strin
 
 #[cfg(test)]
 mod tests {
-    use super::origin;
+    use super::{ConfigError, docs_index_url, origin};
+
+    #[test]
+    fn rejects_insecure_or_malformed_docs_index_urls() {
+        for value in ["http://docs.fideslayer.com/docs-index.json", "https://"] {
+            assert!(matches!(
+                docs_index_url(value.to_owned()),
+                Err(ConfigError::Invalid("DOCS_INDEX_URL", _))
+            ));
+        }
+    }
 
     #[test]
     fn derives_the_docs_site_origin_from_the_index_url() {
