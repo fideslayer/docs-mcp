@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use reqwest::Client;
-use tokio::sync::RwLock;
+use tokio::sync::{Mutex, RwLock};
 
 use crate::{config::Config, index::DocsIndex};
 
@@ -11,6 +11,7 @@ pub struct AppState {
     pub config: Config,
     pub client: Client,
     cache: Arc<RwLock<Option<Cache>>>,
+    refresh: Arc<Mutex<()>>,
 }
 
 #[derive(Clone)]
@@ -25,10 +26,18 @@ impl AppState {
             config,
             client,
             cache: Arc::new(RwLock::new(None)),
+            refresh: Arc::new(Mutex::new(())),
         }
     }
 
     pub async fn ensure_fresh(&self) -> Result<DocsIndex, String> {
+        let cached = self.cache.read().await.clone();
+        if let Some(cache) = cached.as_ref()
+            && cache.fetched_at.elapsed() < self.config.refresh_interval
+        {
+            return Ok(cache.index.clone());
+        }
+        let _refresh = self.refresh.lock().await;
         let cached = self.cache.read().await.clone();
         if let Some(cache) = cached.as_ref()
             && cache.fetched_at.elapsed() < self.config.refresh_interval
