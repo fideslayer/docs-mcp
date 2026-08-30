@@ -139,6 +139,26 @@ mod tests {
     }
 
     #[test]
+    fn search_limits_matching_documents() {
+        let mut value = index();
+        value.documents.push(Document {
+            slug: "flows".into(),
+            locale: "en".into(),
+            canonical_slug: "flows".into(),
+            title: "Flows".into(),
+            description: "Review a Flow".into(),
+            audience: None,
+            url: "https://docs.fideslayer.com/flows/".into(),
+            markdown: "Review Flow runs.".into(),
+        });
+
+        let matches = value.search("flow", 1, Some("en"));
+
+        assert_eq!(matches.len(), 1);
+        assert_eq!(matches[0].slug, "quickstart");
+    }
+
+    #[test]
     fn validation_rejects_unknown_schema() {
         let mut value = index();
         value.schema_version = 2;
