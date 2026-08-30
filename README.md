@@ -21,7 +21,7 @@ It caches the bundle with the Cloudflare Cache API, refreshes it after `DOCS_REF
 
 ## Tools
 
-- `search_docs` — searches title, description, and Markdown content. All query terms must match; an optional `limit` caps results at 20 documents.
+- `search_docs` — searches title, description, and Markdown content. All query terms must match. It searches English documents by default; use the optional `locale` filter for another locale. The optional `limit` defaults to 10 and is clamped from 1 to 20 documents.
 - `fetch_doc` — returns one complete document by exact slug.
 - `list_sections` — lists all available documents and canonical URLs.
 
