@@ -36,7 +36,7 @@ impl DocsIndex {
         }
         let mut slugs = HashSet::new();
         for document in &self.documents {
-            if document.slug.is_empty() {
+            if document.slug.trim().is_empty() {
                 return Err("docs index contains an empty slug".into());
             }
             if !slugs.insert(document.slug.as_str()) {
@@ -225,13 +225,15 @@ mod tests {
     }
 
     #[test]
-    fn validation_rejects_empty_document_slugs() {
-        let mut value = index();
-        value.documents[0].slug.clear();
-        assert_eq!(
-            value.validate().unwrap_err(),
-            "docs index contains an empty slug"
-        );
+    fn validation_rejects_blank_document_slugs() {
+        for slug in ["", " \t\n"] {
+            let mut value = index();
+            value.documents[0].slug = slug.into();
+            assert_eq!(
+                value.validate().unwrap_err(),
+                "docs index contains an empty slug"
+            );
+        }
     }
 
     #[test]
