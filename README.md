@@ -17,7 +17,7 @@ The service downloads the generated documentation bundle from the public docs si
 https://docs.fideslayer.com/docs-index.json
 ```
 
-It caches the bundle with the Cloudflare Cache API, refreshes it after `DOCS_REFRESH_SECONDS`, and serves the last known good cache if a later refresh fails.
+The Cloudflare Worker caches the bundle with the Cloudflare Cache API. The native Rust server keeps an in-memory cache. Both refresh after `DOCS_REFRESH_SECONDS` and serve the last known good cache if a later refresh fails.
 
 ## Tools
 
