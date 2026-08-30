@@ -204,6 +204,13 @@ mod tests {
     }
 
     #[test]
+    fn search_with_a_zero_limit_returns_no_documents() {
+        let value = index();
+
+        assert!(value.search("flow", 0, Some("en")).is_empty());
+    }
+
+    #[test]
     fn validation_rejects_unknown_schema() {
         let mut value = index();
         value.schema_version = 2;
