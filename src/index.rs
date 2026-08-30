@@ -158,6 +158,16 @@ mod tests {
     }
 
     #[test]
+    fn search_is_case_insensitive() {
+        let value = index();
+
+        let matches = value.search("CREATE FLOW", 10, Some("en"));
+
+        assert_eq!(matches.len(), 1);
+        assert_eq!(matches[0].slug, "quickstart");
+    }
+
+    #[test]
     fn gets_documents_by_exact_slug() {
         let value = index();
 
