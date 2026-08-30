@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -32,12 +34,17 @@ impl DocsIndex {
                 self.schema_version
             ));
         }
-        if self
-            .documents
-            .iter()
-            .any(|document| document.slug.is_empty())
-        {
-            return Err("docs index contains an empty slug".into());
+        let mut slugs = HashSet::new();
+        for document in &self.documents {
+            if document.slug.is_empty() {
+                return Err("docs index contains an empty slug".into());
+            }
+            if !slugs.insert(document.slug.as_str()) {
+                return Err(format!(
+                    "docs index contains a duplicate slug: {}",
+                    document.slug
+                ));
+            }
         }
         Ok(self)
     }
@@ -224,6 +231,17 @@ mod tests {
         assert_eq!(
             value.validate().unwrap_err(),
             "docs index contains an empty slug"
+        );
+    }
+
+    #[test]
+    fn validation_rejects_duplicate_document_slugs() {
+        let mut value = index();
+        value.documents.push(value.documents[0].clone());
+
+        assert_eq!(
+            value.validate().unwrap_err(),
+            "docs index contains a duplicate slug: quickstart"
         );
     }
 
