@@ -106,6 +106,51 @@ mod tests {
     }
 
     #[test]
+    fn search_matches_titles_descriptions_and_markdown() {
+        let mut value = index();
+        value.documents.push(Document {
+            slug: "title-match".into(),
+            locale: "en".into(),
+            canonical_slug: "title-match".into(),
+            title: "Title-only phrase".into(),
+            description: "No matching description".into(),
+            audience: None,
+            url: "https://docs.fideslayer.com/title-match/".into(),
+            markdown: "No matching Markdown".into(),
+        });
+        value.documents.push(Document {
+            slug: "description-match".into(),
+            locale: "en".into(),
+            canonical_slug: "description-match".into(),
+            title: "No matching title".into(),
+            description: "Description-only phrase".into(),
+            audience: None,
+            url: "https://docs.fideslayer.com/description-match/".into(),
+            markdown: "No matching Markdown".into(),
+        });
+        value.documents.push(Document {
+            slug: "markdown-match".into(),
+            locale: "en".into(),
+            canonical_slug: "markdown-match".into(),
+            title: "No matching title".into(),
+            description: "No matching description".into(),
+            audience: None,
+            url: "https://docs.fideslayer.com/markdown-match/".into(),
+            markdown: "Markdown-only phrase".into(),
+        });
+
+        for (query, slug) in [
+            ("title-only", "title-match"),
+            ("description-only", "description-match"),
+            ("markdown-only", "markdown-match"),
+        ] {
+            let matches = value.search(query, 10, Some("en"));
+            assert_eq!(matches.len(), 1);
+            assert_eq!(matches[0].slug, slug);
+        }
+    }
+
+    #[test]
     fn gets_documents_by_exact_slug() {
         let value = index();
 
