@@ -53,7 +53,7 @@ POST http://127.0.0.1:8787/mcp
 
 `/mcp` implements the MCP 2026-07-28 Streamable HTTP transport. It is stateless: every request carries its own protocol metadata and the service neither creates nor accepts `Mcp-Session-Id` values. Modern HTTP clients must send the matching `MCP-Protocol-Version` and `Mcp-Method` headers (plus `Mcp-Name` for `tools/call`).
 
-Set `DOCS_INDEX_URL` to use a local or test documentation-index source during development.
+`DOCS_INDEX_URL` must use an HTTPS endpoint. Rust tests that need a local mock source construct `Config` directly rather than setting this environment variable.
 
 ## Configuration
 
