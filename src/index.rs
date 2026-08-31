@@ -113,6 +113,15 @@ mod tests {
     }
 
     #[test]
+    fn search_returns_no_documents_for_a_blank_query() {
+        let value = index();
+
+        for query in ["", " \t\n"] {
+            assert!(value.search(query, 10, Some("en")).is_empty());
+        }
+    }
+
+    #[test]
     fn search_matches_titles_descriptions_and_markdown() {
         let mut value = index();
         value.documents.push(Document {
