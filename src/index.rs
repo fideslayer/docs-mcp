@@ -210,6 +210,31 @@ mod tests {
     }
 
     #[test]
+    fn search_without_a_locale_returns_matches_from_every_locale() {
+        let mut value = index();
+        value.documents.push(Document {
+            slug: "demarrage".into(),
+            locale: "fr".into(),
+            canonical_slug: "quickstart".into(),
+            title: "Démarrage rapide".into(),
+            description: "Créer un Flow".into(),
+            audience: None,
+            url: "https://docs.fideslayer.com/fr/demarrage/".into(),
+            markdown: "Créer un Flow et démarrer un Run.".into(),
+        });
+
+        let matches = value.search("flow", 10, None);
+
+        assert_eq!(
+            matches
+                .iter()
+                .map(|document| document.slug.as_str())
+                .collect::<Vec<_>>(),
+            ["quickstart", "demarrage"]
+        );
+    }
+
+    #[test]
     fn search_limits_matching_documents() {
         let mut value = index();
         value.documents.push(Document {
