@@ -120,7 +120,7 @@ async fn serves_stale_cache_when_refresh_times_out() {
         .mount(&server)
         .await;
     let client = Client::builder()
-        .timeout(Duration::from_millis(10))
+        .timeout(Duration::from_secs(2))
         .build()
         .unwrap();
     let state = AppState::new(
@@ -137,7 +137,7 @@ async fn serves_stale_cache_when_refresh_times_out() {
     server.reset().await;
     Mock::given(method("GET"))
         .and(path("/docs-index.json"))
-        .respond_with(ResponseTemplate::new(200).set_delay(Duration::from_secs(1)))
+        .respond_with(ResponseTemplate::new(200).set_delay(Duration::from_secs(3)))
         .mount(&server)
         .await;
 
