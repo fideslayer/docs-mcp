@@ -213,6 +213,17 @@ mod tests {
     }
 
     #[test]
+    fn rejects_invalid_configured_origins_at_the_config_boundary() {
+        assert!(matches!(
+            allowed_origins(
+                "https://docs.fideslayer.com/docs-index.json",
+                Some("https://app.fideslayer.com/mcp"),
+            ),
+            Err(ConfigError::Invalid("DOCS_MCP_ALLOWED_ORIGINS", _))
+        ));
+    }
+
+    #[test]
     fn rejects_origins_without_a_scheme_or_authority() {
         for value in ["//app.fideslayer.com", "https:/"] {
             assert!(
