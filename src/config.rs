@@ -115,6 +115,16 @@ mod tests {
     }
 
     #[test]
+    fn rejects_non_numeric_docs_refresh_intervals() {
+        for value in ["not-a-number", "-1"] {
+            assert!(matches!(
+                refresh_interval(value.to_owned()),
+                Err(ConfigError::Invalid("DOCS_REFRESH_SECONDS", _))
+            ));
+        }
+    }
+
+    #[test]
     fn rejects_insecure_or_malformed_docs_index_urls() {
         for value in ["http://docs.fideslayer.com/docs-index.json", "https://"] {
             assert!(matches!(
