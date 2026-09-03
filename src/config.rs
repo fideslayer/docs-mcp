@@ -18,10 +18,8 @@ pub enum ConfigError {
 
 impl Config {
     pub fn from_env() -> Result<Self, ConfigError> {
-        let bind = env::var("DOCS_MCP_BIND")
-            .unwrap_or_else(|_| "127.0.0.1:8090".into())
-            .parse::<SocketAddr>()
-            .map_err(|error| ConfigError::Invalid("DOCS_MCP_BIND", error.to_string()))?;
+        let bind =
+            bind_address(env::var("DOCS_MCP_BIND").unwrap_or_else(|_| "127.0.0.1:8090".into()))?;
         let docs_index_url = docs_index_url(
             env::var("DOCS_INDEX_URL")
                 .unwrap_or_else(|_| "https://docs.fideslayer.com/docs-index.json".into()),
@@ -37,6 +35,12 @@ impl Config {
             refresh_interval,
         })
     }
+}
+
+fn bind_address(value: String) -> Result<SocketAddr, ConfigError> {
+    value
+        .parse::<SocketAddr>()
+        .map_err(|error| ConfigError::Invalid("DOCS_MCP_BIND", error.to_string()))
 }
 
 fn refresh_interval(value: String) -> Result<Duration, ConfigError> {
@@ -104,7 +108,17 @@ fn origin(variable: &'static str, value: &str, allow_path: bool) -> Result<Strin
 
 #[cfg(test)]
 mod tests {
-    use super::{ConfigError, allowed_origins, docs_index_url, origin, refresh_interval};
+    use super::{
+        ConfigError, allowed_origins, bind_address, docs_index_url, origin, refresh_interval,
+    };
+
+    #[test]
+    fn rejects_invalid_docs_mcp_bind_addresses() {
+        assert!(matches!(
+            bind_address("not-an-address".to_owned()),
+            Err(ConfigError::Invalid("DOCS_MCP_BIND", _))
+        ));
+    }
 
     #[test]
     fn rejects_a_zero_docs_refresh_interval() {
