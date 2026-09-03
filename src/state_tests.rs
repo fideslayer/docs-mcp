@@ -52,6 +52,32 @@ async fn returns_decode_error_when_initial_index_load_is_malformed() {
 }
 
 #[tokio::test]
+async fn returns_fetch_error_when_initial_index_load_times_out() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/docs-index.json"))
+        .respond_with(ResponseTemplate::new(200).set_delay(Duration::from_millis(100)))
+        .mount(&server)
+        .await;
+    let client = Client::builder()
+        .timeout(Duration::from_millis(50))
+        .build()
+        .unwrap();
+    let state = AppState::new(
+        Config {
+            bind: "127.0.0.1:8090".parse().unwrap(),
+            docs_index_url: format!("{}/docs-index.json", server.uri()),
+            allowed_origins: vec![server.uri()],
+            refresh_interval: Duration::from_secs(300),
+        },
+        client,
+    );
+
+    let error = state.ensure_fresh().await.unwrap_err();
+    assert!(error.starts_with("fetch docs index:"));
+}
+
+#[tokio::test]
 async fn serves_stale_cache_when_refresh_response_is_malformed() {
     let server = MockServer::start().await;
     let payload = serde_json::json!({
