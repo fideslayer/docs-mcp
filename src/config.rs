@@ -28,23 +28,28 @@ impl Config {
         )?;
         let configured_origins = env::var("DOCS_MCP_ALLOWED_ORIGINS").ok();
         let allowed_origins = allowed_origins(&docs_index_url, configured_origins.as_deref())?;
-        let refresh_seconds = env::var("DOCS_REFRESH_SECONDS")
-            .unwrap_or_else(|_| "300".into())
-            .parse::<u64>()
-            .map_err(|error| ConfigError::Invalid("DOCS_REFRESH_SECONDS", error.to_string()))?;
-        if refresh_seconds == 0 {
-            return Err(ConfigError::Invalid(
-                "DOCS_REFRESH_SECONDS",
-                "must be greater than zero".into(),
-            ));
-        }
+        let refresh_interval =
+            refresh_interval(env::var("DOCS_REFRESH_SECONDS").unwrap_or_else(|_| "300".into()))?;
         Ok(Self {
             bind,
             docs_index_url,
             allowed_origins,
-            refresh_interval: Duration::from_secs(refresh_seconds),
+            refresh_interval,
         })
     }
+}
+
+fn refresh_interval(value: String) -> Result<Duration, ConfigError> {
+    let refresh_seconds = value
+        .parse::<u64>()
+        .map_err(|error| ConfigError::Invalid("DOCS_REFRESH_SECONDS", error.to_string()))?;
+    if refresh_seconds == 0 {
+        return Err(ConfigError::Invalid(
+            "DOCS_REFRESH_SECONDS",
+            "must be greater than zero".into(),
+        ));
+    }
+    Ok(Duration::from_secs(refresh_seconds))
 }
 
 fn docs_index_url(value: String) -> Result<String, ConfigError> {
@@ -99,7 +104,15 @@ fn origin(variable: &'static str, value: &str, allow_path: bool) -> Result<Strin
 
 #[cfg(test)]
 mod tests {
-    use super::{ConfigError, allowed_origins, docs_index_url, origin};
+    use super::{ConfigError, allowed_origins, docs_index_url, origin, refresh_interval};
+
+    #[test]
+    fn rejects_a_zero_docs_refresh_interval() {
+        assert!(matches!(
+            refresh_interval("0".to_owned()),
+            Err(ConfigError::Invalid("DOCS_REFRESH_SECONDS", _))
+        ));
+    }
 
     #[test]
     fn rejects_insecure_or_malformed_docs_index_urls() {
