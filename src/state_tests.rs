@@ -97,6 +97,45 @@ async fn serves_stale_cache_when_refresh_response_is_malformed() {
 }
 
 #[tokio::test]
+async fn serves_stale_cache_when_refresh_validation_fails() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/docs-index.json"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "schemaVersion": 1,
+            "generatedAt": "now",
+            "source": "test",
+            "documents": []
+        })))
+        .mount(&server)
+        .await;
+    let state = AppState::new(
+        Config {
+            bind: "127.0.0.1:8090".parse().unwrap(),
+            docs_index_url: format!("{}/docs-index.json", server.uri()),
+            allowed_origins: vec![server.uri()],
+            refresh_interval: Duration::ZERO,
+        },
+        Client::new(),
+    );
+
+    state.ensure_fresh().await.unwrap();
+    server.reset().await;
+    Mock::given(method("GET"))
+        .and(path("/docs-index.json"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "schemaVersion": 1,
+            "generatedAt": "now",
+            "source": "test",
+            "documents": [{ "slug": "", "title": "Invalid", "description": "", "url": "", "markdown": "" }]
+        })))
+        .mount(&server)
+        .await;
+
+    assert!(state.ensure_fresh().await.unwrap().documents.is_empty());
+}
+
+#[tokio::test]
 async fn serves_stale_cache_when_refresh_times_out() {
     let server = MockServer::start().await;
     let payload = serde_json::json!({
