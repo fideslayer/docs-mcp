@@ -1,6 +1,6 @@
 //! Vendor-neutral OpenTelemetry setup for this service.
 
-use std::time::Duration;
+use std::{ffi::OsString, time::Duration};
 
 use opentelemetry::{global, trace::TracerProvider as _};
 use opentelemetry_otlp::{Protocol, WithExportConfig};
@@ -60,10 +60,37 @@ pub fn init(service_name: &'static str) -> Result<TelemetryGuard, Box<dyn std::e
 }
 
 fn otlp_enabled() -> bool {
+    otlp_enabled_with(|key| std::env::var_os(key))
+}
+
+fn otlp_enabled_with(lookup: impl Fn(&str) -> Option<OsString>) -> bool {
     [
         "OTEL_EXPORTER_OTLP_ENDPOINT",
         "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT",
     ]
     .iter()
-    .any(|key| std::env::var_os(key).is_some_and(|value| !value.is_empty()))
+    .any(|key| lookup(key).is_some_and(|value| !value.is_empty()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::otlp_enabled_with;
+
+    #[test]
+    fn enables_otlp_for_each_supported_endpoint_variable() {
+        for enabled_key in [
+            "OTEL_EXPORTER_OTLP_ENDPOINT",
+            "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT",
+        ] {
+            assert!(otlp_enabled_with(|key| {
+                (key == enabled_key).then(|| "http://collector:4318".into())
+            }));
+        }
+    }
+
+    #[test]
+    fn disables_otlp_when_endpoint_variables_are_absent_or_blank() {
+        assert!(!otlp_enabled_with(|_| None));
+        assert!(!otlp_enabled_with(|_| Some("".into())));
+    }
 }
