@@ -292,6 +292,20 @@ mod tests {
     }
 
     #[test]
+    fn validation_rejects_duplicate_slugs_across_locales() {
+        let mut value = index();
+        let mut french_copy = value.documents[0].clone();
+        french_copy.locale = "fr".into();
+        french_copy.canonical_slug = "demarrage".into();
+        value.documents.push(french_copy);
+
+        assert_eq!(
+            value.validate().unwrap_err(),
+            "docs index contains a duplicate slug: quickstart"
+        );
+    }
+
+    #[test]
     fn deserializes_legacy_documents_without_canonical_slug() {
         let value: DocsIndex = serde_json::from_value(serde_json::json!({
             "schemaVersion": 1,
