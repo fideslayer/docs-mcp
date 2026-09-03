@@ -127,6 +127,18 @@ mod tests {
     }
 
     #[test]
+    fn ignores_blank_configured_origin_entries() {
+        assert_eq!(
+            allowed_origins(
+                "https://docs.fideslayer.com/docs-index.json",
+                Some(" , \t,\n "),
+            )
+            .unwrap(),
+            vec!["https://docs.fideslayer.com".to_owned()]
+        );
+    }
+
+    #[test]
     fn derives_the_docs_site_origin_from_the_index_url() {
         assert_eq!(
             origin(
