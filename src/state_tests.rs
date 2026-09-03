@@ -295,6 +295,36 @@ async fn returns_validation_error_when_initial_index_has_an_empty_slug() {
 }
 
 #[tokio::test]
+async fn returns_validation_error_when_initial_index_has_an_unsupported_schema() {
+    let server = MockServer::start().await;
+    let payload = serde_json::json!({
+        "schemaVersion": 2,
+        "generatedAt": "now",
+        "source": "test",
+        "documents": []
+    });
+    Mock::given(method("GET"))
+        .and(path("/docs-index.json"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(payload))
+        .mount(&server)
+        .await;
+    let state = AppState::new(
+        Config {
+            bind: "127.0.0.1:8090".parse().unwrap(),
+            docs_index_url: format!("{}/docs-index.json", server.uri()),
+            allowed_origins: vec![server.uri()],
+            refresh_interval: Duration::from_secs(300),
+        },
+        Client::new(),
+    );
+
+    assert_eq!(
+        state.ensure_fresh().await.unwrap_err(),
+        "unsupported docs index schema 2"
+    );
+}
+
+#[tokio::test]
 async fn returns_validation_error_when_initial_index_has_duplicate_slugs() {
     let server = MockServer::start().await;
     let payload = serde_json::json!({
