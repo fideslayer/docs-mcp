@@ -426,6 +426,64 @@ async fn reuses_a_fresh_cached_index_without_another_request() {
 }
 
 #[tokio::test]
+async fn replaces_an_expired_cached_index_and_reuses_the_refresh_result() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/docs-index.json"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "schemaVersion": 1,
+            "generatedAt": "before-refresh",
+            "source": "test",
+            "documents": []
+        })))
+        .mount(&server)
+        .await;
+    let state = AppState::new(
+        Config {
+            bind: "127.0.0.1:8090".parse().unwrap(),
+            docs_index_url: format!("{}/docs-index.json", server.uri()),
+            allowed_origins: vec![server.uri()],
+            refresh_interval: Duration::from_millis(100),
+        },
+        Client::new(),
+    );
+
+    assert!(state.ensure_fresh().await.unwrap().documents.is_empty());
+    tokio::time::sleep(Duration::from_millis(110)).await;
+    server.reset().await;
+    Mock::given(method("GET"))
+        .and(path("/docs-index.json"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "schemaVersion": 1,
+            "generatedAt": "after-refresh",
+            "source": "test",
+            "documents": [{
+                "slug": "quickstart",
+                "locale": "en",
+                "canonicalSlug": "quickstart",
+                "title": "Quickstart",
+                "description": "Start here",
+                "audience": null,
+                "url": "https://docs.fideslayer.com/quickstart/",
+                "markdown": "Create a Flow."
+            }]
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    assert_eq!(
+        state.ensure_fresh().await.unwrap().documents[0].slug,
+        "quickstart"
+    );
+    assert_eq!(
+        state.ensure_fresh().await.unwrap().documents[0].slug,
+        "quickstart"
+    );
+    server.verify().await;
+}
+
+#[tokio::test]
 async fn coalesces_concurrent_stale_refreshes() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
