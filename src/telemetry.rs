@@ -69,7 +69,7 @@ fn otlp_enabled_with(lookup: impl Fn(&str) -> Option<OsString>) -> bool {
         "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT",
     ]
     .iter()
-    .any(|key| lookup(key).is_some_and(|value| !value.is_empty()))
+    .any(|key| lookup(key).is_some_and(|value| !value.to_string_lossy().trim().is_empty()))
 }
 
 #[cfg(test)]
@@ -92,5 +92,6 @@ mod tests {
     fn disables_otlp_when_endpoint_variables_are_absent_or_blank() {
         assert!(!otlp_enabled_with(|_| None));
         assert!(!otlp_enabled_with(|_| Some("".into())));
+        assert!(!otlp_enabled_with(|_| Some(" \t\n".into())));
     }
 }
