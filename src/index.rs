@@ -347,4 +347,15 @@ mod tests {
 
         assert_eq!(value.documents[0].canonical_slug, "quickstart");
     }
+
+    #[test]
+    fn serializes_docs_index_with_published_camel_case_fields() {
+        let value = serde_json::to_value(index()).expect("docs index should serialize");
+
+        assert_eq!(value["schemaVersion"], 1);
+        assert_eq!(value["generatedAt"], "now");
+        assert_eq!(value["documents"][0]["canonicalSlug"], "quickstart");
+        assert!(value.get("schema_version").is_none());
+        assert!(value["documents"][0].get("canonical_slug").is_none());
+    }
 }
