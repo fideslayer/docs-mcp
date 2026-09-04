@@ -94,4 +94,13 @@ mod tests {
         assert!(!otlp_enabled_with(|_| Some("".into())));
         assert!(!otlp_enabled_with(|_| Some(" \t\n".into())));
     }
+
+    #[test]
+    fn enables_otlp_when_traces_endpoint_follows_a_blank_general_endpoint() {
+        assert!(otlp_enabled_with(|key| match key {
+            "OTEL_EXPORTER_OTLP_ENDPOINT" => Some(" \t\n".into()),
+            "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT" => Some("http://collector:4318/v1/traces".into()),
+            _ => None,
+        }));
+    }
 }
