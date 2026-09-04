@@ -27,6 +27,12 @@ The Cloudflare Worker caches the bundle with the Cloudflare Cache API. The nativ
 
 ## Local development
 
+Install the repository's tracked pre-push checks once per clone:
+
+```sh
+./scripts/install-hooks.sh
+```
+
 ```sh
 npm ci
 npm run typecheck
