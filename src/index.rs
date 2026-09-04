@@ -325,4 +325,26 @@ mod tests {
         assert_eq!(value.documents[0].locale, "en");
         assert_eq!(value.documents[0].canonical_slug, "");
     }
+
+    #[test]
+    fn deserializes_camel_case_canonical_slug_from_published_indexes() {
+        let value: DocsIndex = serde_json::from_value(serde_json::json!({
+            "schemaVersion": 1,
+            "generatedAt": "now",
+            "source": "test",
+            "documents": [{
+                "slug": "quickstart",
+                "locale": "en",
+                "canonicalSlug": "quickstart",
+                "title": "Quickstart",
+                "description": "Start here",
+                "audience": null,
+                "url": "https://docs.fideslayer.com/quickstart/",
+                "markdown": "Create a Flow."
+            }]
+        }))
+        .expect("published docs index should deserialize");
+
+        assert_eq!(value.documents[0].canonical_slug, "quickstart");
+    }
 }
