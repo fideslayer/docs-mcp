@@ -13,7 +13,7 @@ test("accepts positive whole-second refresh intervals", () => {
 });
 
 test("rejects invalid refresh intervals before they reach cache headers", () => {
-  for (const value of ["", "0", "-1", "1.5", "1e3", " 1 ", "NaN", "Infinity"]) {
+  for (const value of ["", "0", "-1", "1.5", "1e3", " 1 ", "NaN", "Infinity", "9007199254740992"]) {
     assert.throws(() => refreshSeconds(value), /invalid DOCS_REFRESH_SECONDS/);
   }
 });
