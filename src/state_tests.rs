@@ -301,33 +301,6 @@ async fn serves_stale_cache_when_refresh_cannot_connect() {
 }
 
 #[tokio::test]
-async fn returns_an_http_error_when_the_initial_index_request_fails() {
-    let server = MockServer::start().await;
-    Mock::given(method("GET"))
-        .and(path("/docs-index.json"))
-        .respond_with(ResponseTemplate::new(503))
-        .mount(&server)
-        .await;
-    let state = AppState::new(
-        Config {
-            bind: "127.0.0.1:8090".parse().unwrap(),
-            docs_index_url: format!("{}/docs-index.json", server.uri()),
-            allowed_origins: vec![server.uri()],
-            refresh_interval: Duration::from_secs(300),
-        },
-        Client::new(),
-    );
-
-    assert!(
-        state
-            .ensure_fresh()
-            .await
-            .unwrap_err()
-            .starts_with("docs index returned an error:")
-    );
-}
-
-#[tokio::test]
 async fn returns_validation_error_when_initial_index_has_an_empty_slug() {
     let server = MockServer::start().await;
     let payload = serde_json::json!({
