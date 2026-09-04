@@ -2,28 +2,13 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 
+import { validateIndex, type DocsIndex, type Document } from "./index-validation";
 import { refreshSeconds } from "./refresh";
 
 interface Env {
   MCP_ANALYTICS?: AnalyticsEngineDataset;
   DOCS_INDEX_URL?: string;
   DOCS_REFRESH_SECONDS?: string;
-}
-
-interface Document {
-  slug: string;
-  title: string;
-  description: string;
-  audience?: string;
-  url: string;
-  markdown: string;
-}
-
-interface DocsIndex {
-  schemaVersion: number;
-  generatedAt: string;
-  source: string;
-  documents: Document[];
 }
 
 const DEFAULT_INDEX_URL = "https://docs.fideslayer.com/docs-index.json";
@@ -61,20 +46,6 @@ function trackSearchResults(env: Env, waitUntil: WaitUntil, documents: Array<Pic
 
 function indexRequest(url: string): Request {
   return new Request(url, { method: "GET" });
-}
-
-function validateIndex(value: unknown): DocsIndex {
-  if (!value || typeof value !== "object") {
-    throw new Error("docs index is not an object");
-  }
-  const index = value as Partial<DocsIndex>;
-  if (index.schemaVersion !== 1) {
-    throw new Error(`unsupported docs index schema ${index.schemaVersion}`);
-  }
-  if (!Array.isArray(index.documents) || index.documents.some((document) => !document.slug)) {
-    throw new Error("docs index contains an invalid document");
-  }
-  return index as DocsIndex;
 }
 
 async function loadIndex(env: Env, waitUntil: WaitUntil): Promise<DocsIndex> {
