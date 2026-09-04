@@ -2,6 +2,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 
+import { refreshSeconds } from "./refresh";
+
 interface Env {
   MCP_ANALYTICS?: AnalyticsEngineDataset;
   DOCS_INDEX_URL?: string;
@@ -25,7 +27,6 @@ interface DocsIndex {
 }
 
 const DEFAULT_INDEX_URL = "https://docs.fideslayer.com/docs-index.json";
-const DEFAULT_REFRESH_SECONDS = 300;
 type WaitUntil = (promise: Promise<unknown>) => void;
 
 function track(
@@ -78,20 +79,20 @@ function validateIndex(value: unknown): DocsIndex {
 
 async function loadIndex(env: Env, waitUntil: WaitUntil): Promise<DocsIndex> {
   const url = env.DOCS_INDEX_URL ?? DEFAULT_INDEX_URL;
-  const refreshSeconds = Number(env.DOCS_REFRESH_SECONDS ?? DEFAULT_REFRESH_SECONDS);
+  const refreshInterval = refreshSeconds(env.DOCS_REFRESH_SECONDS);
   const cache = (caches as CacheStorage & { default: Cache }).default;
   const key = indexRequest(url);
   const cached = await cache.match(key);
   if (cached) {
     const fetchedAt = Number(cached.headers.get("x-docs-fetched-at") ?? 0);
-    if (Date.now() - fetchedAt < refreshSeconds * 1000) {
+    if (Date.now() - fetchedAt < refreshInterval * 1000) {
       track(env, waitUntil, "docs_index", "cache_hit");
       return validateIndex(await cached.json());
     }
   }
 
   try {
-    const response = await fetch(url, { cf: { cacheTtl: refreshSeconds } });
+    const response = await fetch(url, { cf: { cacheTtl: refreshInterval } });
     if (!response.ok) {
       throw new Error(`docs index returned HTTP ${response.status}`);
     }
@@ -100,7 +101,7 @@ async function loadIndex(env: Env, waitUntil: WaitUntil): Promise<DocsIndex> {
     const cacheResponse = new Response(body, {
       headers: {
         "content-type": "application/json; charset=utf-8",
-        "cache-control": `public, max-age=${refreshSeconds}`,
+        "cache-control": `public, max-age=${refreshInterval}`,
         "x-docs-fetched-at": String(Date.now()),
       },
     });

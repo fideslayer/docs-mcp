@@ -6,7 +6,8 @@
     "deploy": "wrangler deploy",
     "dev": "wrangler dev",
     "typecheck": "wrangler types && tsc --noEmit",
-    "test:ci-actions": "node --test scripts/verify-ci-action-versions.mjs"
+    "test:ci-actions": "node --test scripts/verify-ci-action-versions.mjs",
+    "test:worker-config": "node --experimental-strip-types --test worker/refresh.test.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",
