@@ -10,6 +10,7 @@ test("uses the documented default refresh interval", () => {
 test("accepts positive whole-second refresh intervals", () => {
   assert.equal(refreshSeconds("1"), 1);
   assert.equal(refreshSeconds("300"), 300);
+  assert.equal(refreshSeconds(String(Number.MAX_SAFE_INTEGER)), Number.MAX_SAFE_INTEGER);
 });
 
 test("rejects invalid refresh intervals before they reach cache headers", () => {
