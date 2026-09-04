@@ -623,6 +623,47 @@ async fn coalesces_concurrent_stale_refreshes() {
 }
 
 #[tokio::test]
+async fn coalesces_concurrent_stale_refresh_failures() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/docs-index.json"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "schemaVersion": 1,
+            "generatedAt": "now",
+            "source": "test",
+            "documents": []
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let state = AppState::new(
+        Config {
+            bind: "127.0.0.1:8090".parse().unwrap(),
+            docs_index_url: format!("{}/docs-index.json", server.uri()),
+            allowed_origins: vec![server.uri()],
+            refresh_interval: Duration::from_millis(100),
+        },
+        Client::new(),
+    );
+
+    state.ensure_fresh().await.unwrap();
+    tokio::time::sleep(Duration::from_millis(110)).await;
+    server.reset().await;
+    Mock::given(method("GET"))
+        .and(path("/docs-index.json"))
+        .respond_with(ResponseTemplate::new(503).set_delay(Duration::from_millis(50)))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let (first, second) = tokio::join!(state.ensure_fresh(), state.ensure_fresh());
+
+    assert!(first.unwrap().documents.is_empty());
+    assert!(second.unwrap().documents.is_empty());
+    server.verify().await;
+}
+
+#[tokio::test]
 async fn coalesces_concurrent_initial_refreshes() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))

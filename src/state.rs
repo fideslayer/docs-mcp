@@ -46,11 +46,17 @@ impl AppState {
         }
         match self.fetch().await {
             Ok(index) => Ok(index),
-            Err(error) if cached.is_some() => {
-                tracing::warn!(%error, "docs refresh failed; serving stale cache");
-                Ok(cached.expect("checked above").index)
-            }
-            Err(error) => Err(error),
+            Err(error) => match cached {
+                Some(cache) => {
+                    tracing::warn!(%error, "docs refresh failed; serving stale cache");
+                    *self.cache.write().await = Some(Cache {
+                        index: cache.index.clone(),
+                        fetched_at: Instant::now(),
+                    });
+                    Ok(cache.index)
+                }
+                None => Err(error),
+            },
         }
     }
 
