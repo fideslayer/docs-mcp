@@ -21,7 +21,7 @@ The Cloudflare Worker caches the bundle with the Cloudflare Cache API. The nativ
 
 ## Tools
 
-- `search_docs` — searches title, description, and Markdown content. All query terms must match. It searches English documents by default; use the optional `locale` filter for another locale. The optional `limit` defaults to 10 and is clamped from 1 to 20 documents.
+- `search_docs` — searches title, description, and Markdown content. All query terms must match. The native Rust server searches English documents by default and accepts an optional `locale` filter; the Cloudflare Worker searches its whole documentation index and does not expose a locale parameter. The optional `limit` defaults to 10 and is clamped from 1 to 20 documents.
 - `fetch_doc` — returns one complete document by exact slug.
 - `list_sections` — lists all available documents and canonical URLs.
 
