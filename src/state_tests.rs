@@ -7,6 +7,24 @@ use wiremock::{
     matchers::{method, path},
 };
 
+fn valid_index_payload() -> serde_json::Value {
+    serde_json::json!({
+        "schemaVersion": 1,
+        "generatedAt": "now",
+        "source": "test",
+        "documents": [{
+            "slug": "quickstart",
+            "locale": "en",
+            "canonicalSlug": "quickstart",
+            "title": "Quickstart",
+            "description": "Start here",
+            "audience": null,
+            "url": "https://docs.fideslayer.com/quickstart/",
+            "markdown": "Create a Flow."
+        }]
+    })
+}
+
 #[tokio::test]
 async fn returns_fetch_error_when_initial_index_load_fails() {
     let server = MockServer::start().await;
@@ -80,21 +98,7 @@ async fn returns_fetch_error_when_initial_index_load_times_out() {
 #[tokio::test]
 async fn serves_stale_cache_when_refresh_response_is_malformed() {
     let server = MockServer::start().await;
-    let payload = serde_json::json!({
-        "schemaVersion": 1,
-        "generatedAt": "now",
-        "source": "test",
-        "documents": [{
-            "slug": "quickstart",
-            "locale": "en",
-            "canonicalSlug": "quickstart",
-            "title": "Quickstart",
-            "description": "Start here",
-            "audience": null,
-            "url": "https://docs.fideslayer.com/quickstart/",
-            "markdown": "Create a Flow."
-        }]
-    });
+    let payload = valid_index_payload();
     Mock::given(method("GET"))
         .and(path("/docs-index.json"))
         .respond_with(ResponseTemplate::new(200).set_body_json(payload))
@@ -164,21 +168,7 @@ async fn serves_stale_cache_when_refresh_validation_fails() {
 #[tokio::test]
 async fn serves_stale_cache_when_refresh_times_out() {
     let server = MockServer::start().await;
-    let payload = serde_json::json!({
-        "schemaVersion": 1,
-        "generatedAt": "now",
-        "source": "test",
-        "documents": [{
-            "slug": "quickstart",
-            "locale": "en",
-            "canonicalSlug": "quickstart",
-            "title": "Quickstart",
-            "description": "Start here",
-            "audience": null,
-            "url": "https://docs.fideslayer.com/quickstart/",
-            "markdown": "Create a Flow."
-        }]
-    });
+    let payload = valid_index_payload();
     Mock::given(method("GET"))
         .and(path("/docs-index.json"))
         .respond_with(ResponseTemplate::new(200).set_body_json(payload))
@@ -213,21 +203,7 @@ async fn serves_stale_cache_when_refresh_times_out() {
 #[tokio::test]
 async fn serves_stale_cache_when_refresh_returns_an_http_error() {
     let server = MockServer::start().await;
-    let payload = serde_json::json!({
-        "schemaVersion": 1,
-        "generatedAt": "now",
-        "source": "test",
-        "documents": [{
-            "slug": "quickstart",
-            "locale": "en",
-            "canonicalSlug": "quickstart",
-            "title": "Quickstart",
-            "description": "Start here",
-            "audience": null,
-            "url": "https://docs.fideslayer.com/quickstart/",
-            "markdown": "Create a Flow."
-        }]
-    });
+    let payload = valid_index_payload();
     Mock::given(method("GET"))
         .and(path("/docs-index.json"))
         .respond_with(ResponseTemplate::new(200).set_body_json(payload))
@@ -258,21 +234,7 @@ async fn serves_stale_cache_when_refresh_returns_an_http_error() {
 #[tokio::test]
 async fn serves_stale_cache_when_refresh_cannot_connect() {
     let server = MockServer::start().await;
-    let payload = serde_json::json!({
-        "schemaVersion": 1,
-        "generatedAt": "now",
-        "source": "test",
-        "documents": [{
-            "slug": "quickstart",
-            "locale": "en",
-            "canonicalSlug": "quickstart",
-            "title": "Quickstart",
-            "description": "Start here",
-            "audience": null,
-            "url": "https://docs.fideslayer.com/quickstart/",
-            "markdown": "Create a Flow."
-        }]
-    });
+    let payload = valid_index_payload();
     Mock::given(method("GET"))
         .and(path("/docs-index.json"))
         .respond_with(ResponseTemplate::new(200).set_body_json(payload))
@@ -423,21 +385,7 @@ async fn returns_validation_error_when_initial_index_has_duplicate_slugs() {
 #[tokio::test]
 async fn fetches_and_validates_published_index() {
     let server = MockServer::start().await;
-    let payload = serde_json::json!({
-        "schemaVersion": 1,
-        "generatedAt": "now",
-        "source": "test",
-        "documents": [{
-            "slug": "quickstart",
-            "locale": "en",
-            "canonicalSlug": "quickstart",
-            "title": "Quickstart",
-            "description": "Start here",
-            "audience": null,
-            "url": "https://docs.fideslayer.com/quickstart/",
-            "markdown": "Create a Flow."
-        }]
-    });
+    let payload = valid_index_payload();
     Mock::given(method("GET"))
         .and(path("/docs-index.json"))
         .respond_with(ResponseTemplate::new(200).set_body_json(payload))
@@ -462,21 +410,7 @@ async fn fetches_and_validates_published_index() {
 #[tokio::test]
 async fn reuses_a_fresh_cached_index_without_another_request() {
     let server = MockServer::start().await;
-    let payload = serde_json::json!({
-        "schemaVersion": 1,
-        "generatedAt": "now",
-        "source": "test",
-        "documents": [{
-            "slug": "quickstart",
-            "locale": "en",
-            "canonicalSlug": "quickstart",
-            "title": "Quickstart",
-            "description": "Start here",
-            "audience": null,
-            "url": "https://docs.fideslayer.com/quickstart/",
-            "markdown": "Create a Flow."
-        }]
-    });
+    let payload = valid_index_payload();
     Mock::given(method("GET"))
         .and(path("/docs-index.json"))
         .respond_with(ResponseTemplate::new(200).set_body_json(payload))
