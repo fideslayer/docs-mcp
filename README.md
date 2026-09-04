@@ -31,6 +31,7 @@ The Cloudflare Worker caches the bundle with the Cloudflare Cache API. The nativ
 npm ci
 npm run typecheck
 npm run test:worker-config
+npm run test:ci-actions
 npm run dev
 ```
 
