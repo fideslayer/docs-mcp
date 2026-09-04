@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { validateIndex } from "./index-validation.ts";
 import { refreshSeconds } from "./refresh.ts";
 
 test("uses the documented default refresh interval", () => {
@@ -17,4 +18,11 @@ test("rejects invalid refresh intervals before they reach cache headers", () => 
   for (const value of ["", "0", "-1", "1.5", "1e3", " 1 ", "NaN", "Infinity", "9007199254740992"]) {
     assert.throws(() => refreshSeconds(value), /invalid DOCS_REFRESH_SECONDS/);
   }
+});
+
+test("rejects whitespace-only document slugs before caching the docs index", () => {
+  assert.throws(
+    () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ slug: " \t\n" }] }),
+    /docs index contains an invalid document/,
+  );
 });
