@@ -604,3 +604,37 @@ async fn coalesces_concurrent_initial_refreshes() {
     assert!(second.is_ok());
     server.verify().await;
 }
+
+#[tokio::test]
+async fn returns_fetch_errors_to_concurrent_initial_refreshes() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/docs-index.json"))
+        .respond_with(ResponseTemplate::new(503).set_delay(Duration::from_millis(50)))
+        .expect(2)
+        .mount(&server)
+        .await;
+    let state = AppState::new(
+        Config {
+            bind: "127.0.0.1:8090".parse().unwrap(),
+            docs_index_url: format!("{}/docs-index.json", server.uri()),
+            allowed_origins: vec![server.uri()],
+            refresh_interval: Duration::from_secs(300),
+        },
+        Client::new(),
+    );
+
+    let (first, second) = tokio::join!(state.ensure_fresh(), state.ensure_fresh());
+
+    assert!(
+        first
+            .unwrap_err()
+            .starts_with("docs index returned an error:")
+    );
+    assert!(
+        second
+            .unwrap_err()
+            .starts_with("docs index returned an error:")
+    );
+    server.verify().await;
+}
