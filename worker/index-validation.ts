@@ -25,7 +25,7 @@ function isDocument(value: unknown): value is Document {
   if (!isNonBlankString(document.slug)) return false;
   if (document.audience !== undefined && typeof document.audience !== "string") return false;
 
-  return ["title", "description", "url", "markdown"].every((field) => typeof document[field as keyof Document] === "string");
+  return ["title", "description", "url", "markdown"].every((field) => isNonBlankString(document[field as keyof Document]));
 }
 
 export function validateIndex(value: unknown): DocsIndex {
