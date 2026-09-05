@@ -4,6 +4,14 @@ import test from "node:test";
 import { validateIndex } from "./index-validation.ts";
 import { refreshSeconds } from "./refresh.ts";
 
+const validDocument = {
+  slug: "quickstart",
+  title: "Quickstart",
+  description: "Start here",
+  url: "https://docs.fideslayer.com/quickstart/",
+  markdown: "Create a Flow.",
+};
+
 test("uses the documented default refresh interval", () => {
   assert.equal(refreshSeconds(undefined), 300);
 });
@@ -22,7 +30,16 @@ test("rejects invalid refresh intervals before they reach cache headers", () => 
 
 test("rejects whitespace-only document slugs before caching the docs index", () => {
   assert.throws(
-    () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ slug: " \t\n" }] }),
+    () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, slug: " \t\n" }] }),
     /docs index contains an invalid document/,
   );
+});
+
+test("rejects non-string document fields used by Worker tools", () => {
+  for (const field of ["title", "description", "url", "markdown"] as const) {
+    assert.throws(
+      () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, [field]: 42 }] }),
+      /docs index contains an invalid document/,
+    );
+  }
 });
