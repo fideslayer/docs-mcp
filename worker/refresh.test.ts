@@ -28,6 +28,15 @@ test("rejects invalid refresh intervals before they reach cache headers", () => 
   }
 });
 
+test("rejects unsupported docs index schema versions before caching", () => {
+  for (const schemaVersion of [undefined, 0, 2, "1"] as const) {
+    assert.throws(
+      () => validateIndex({ schemaVersion, generatedAt: "now", source: "test", documents: [validDocument] }),
+      /unsupported docs index schema/,
+    );
+  }
+});
+
 test("rejects whitespace-only document slugs before caching the docs index", () => {
   assert.throws(
     () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, slug: " \t\n" }] }),
