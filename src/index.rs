@@ -39,6 +39,13 @@ impl DocsIndex {
             if document.slug.trim().is_empty() {
                 return Err("docs index contains an empty slug".into());
             }
+            if document
+                .audience
+                .as_deref()
+                .is_some_and(|audience| audience.trim().is_empty())
+            {
+                return Err("docs index contains an empty audience".into());
+            }
             if !slugs.insert(document.slug.as_str()) {
                 return Err(format!(
                     "docs index contains a duplicate slug: {}",
@@ -276,6 +283,18 @@ mod tests {
             assert_eq!(
                 value.validate().unwrap_err(),
                 "docs index contains an empty slug"
+            );
+        }
+    }
+
+    #[test]
+    fn validation_rejects_blank_document_audiences() {
+        for audience in ["", " \t\n"] {
+            let mut value = index();
+            value.documents[0].audience = Some(audience.into());
+            assert_eq!(
+                value.validate().unwrap_err(),
+                "docs index contains an empty audience"
             );
         }
     }
