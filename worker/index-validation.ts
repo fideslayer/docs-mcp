@@ -14,11 +14,15 @@ export interface DocsIndex {
   documents: Document[];
 }
 
+function isNonBlankString(value: unknown): value is string {
+  return typeof value === "string" && Boolean(value.trim());
+}
+
 function isDocument(value: unknown): value is Document {
   if (!value || typeof value !== "object") return false;
 
   const document = value as Partial<Document>;
-  if (typeof document.slug !== "string" || !document.slug.trim()) return false;
+  if (!isNonBlankString(document.slug)) return false;
   if (document.audience !== undefined && typeof document.audience !== "string") return false;
 
   return ["title", "description", "url", "markdown"].every((field) => typeof document[field as keyof Document] === "string");
@@ -32,7 +36,7 @@ export function validateIndex(value: unknown): DocsIndex {
   if (index.schemaVersion !== 1) {
     throw new Error(`unsupported docs index schema ${index.schemaVersion}`);
   }
-  if (typeof index.generatedAt !== "string" || typeof index.source !== "string") {
+  if (!isNonBlankString(index.generatedAt) || !isNonBlankString(index.source)) {
     throw new Error("docs index has invalid metadata");
   }
   if (!Array.isArray(index.documents) || index.documents.some((document) => !isDocument(document))) {
