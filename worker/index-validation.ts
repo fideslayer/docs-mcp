@@ -42,5 +42,12 @@ export function validateIndex(value: unknown): DocsIndex {
   if (!Array.isArray(index.documents) || index.documents.some((document) => !isDocument(document))) {
     throw new Error("docs index contains an invalid document");
   }
+  const slugs = new Set<string>();
+  for (const document of index.documents) {
+    if (slugs.has(document.slug)) {
+      throw new Error(`docs index contains a duplicate slug: ${document.slug}`);
+    }
+    slugs.add(document.slug);
+  }
   return index as DocsIndex;
 }
