@@ -32,6 +32,9 @@ export function validateIndex(value: unknown): DocsIndex {
   if (index.schemaVersion !== 1) {
     throw new Error(`unsupported docs index schema ${index.schemaVersion}`);
   }
+  if (typeof index.generatedAt !== "string" || typeof index.source !== "string") {
+    throw new Error("docs index has invalid metadata");
+  }
   if (!Array.isArray(index.documents) || index.documents.some((document) => !isDocument(document))) {
     throw new Error("docs index contains an invalid document");
   }

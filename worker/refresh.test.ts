@@ -35,6 +35,15 @@ test("rejects whitespace-only document slugs before caching the docs index", () 
   );
 });
 
+test("rejects absent or non-string index metadata before caching", () => {
+  for (const [field, value] of [["generatedAt", undefined], ["source", 42]] as const) {
+    assert.throws(
+      () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [validDocument], [field]: value }),
+      /docs index has invalid metadata/,
+    );
+  }
+});
+
 test("rejects non-string document fields used by Worker tools", () => {
   for (const field of ["title", "description", "url", "markdown"] as const) {
     assert.throws(
