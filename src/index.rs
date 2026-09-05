@@ -34,15 +34,29 @@ impl DocsIndex {
                 self.schema_version
             ));
         }
+        if !is_non_blank(&self.generated_at) || !is_non_blank(&self.source) {
+            return Err("docs index has invalid metadata".into());
+        }
         let mut slugs = HashSet::new();
         for document in &self.documents {
-            if document.slug.trim().is_empty() {
+            if !is_non_blank(&document.slug) {
                 return Err("docs index contains an empty slug".into());
+            }
+            if [
+                &document.title,
+                &document.description,
+                &document.url,
+                &document.markdown,
+            ]
+            .iter()
+            .any(|value| !is_non_blank(value))
+            {
+                return Err("docs index contains an invalid document".into());
             }
             if document
                 .audience
                 .as_deref()
-                .is_some_and(|audience| audience.trim().is_empty())
+                .is_some_and(|audience| !is_non_blank(audience))
             {
                 return Err("docs index contains an empty audience".into());
             }
@@ -82,6 +96,10 @@ impl DocsIndex {
     pub fn get(&self, slug: &str) -> Option<&Document> {
         self.documents.iter().find(|document| document.slug == slug)
     }
+}
+
+fn is_non_blank(value: &str) -> bool {
+    !value.trim().is_empty()
 }
 
 fn default_locale() -> String {
@@ -276,6 +294,25 @@ mod tests {
     }
 
     #[test]
+    fn validation_rejects_blank_index_metadata() {
+        for value in ["", " \t\n"] {
+            let mut generated_at = index();
+            generated_at.generated_at = value.into();
+            assert_eq!(
+                generated_at.validate().unwrap_err(),
+                "docs index has invalid metadata"
+            );
+
+            let mut source = index();
+            source.source = value.into();
+            assert_eq!(
+                source.validate().unwrap_err(),
+                "docs index has invalid metadata"
+            );
+        }
+    }
+
+    #[test]
     fn validation_rejects_blank_document_slugs() {
         for slug in ["", " \t\n"] {
             let mut value = index();
@@ -295,6 +332,39 @@ mod tests {
             assert_eq!(
                 value.validate().unwrap_err(),
                 "docs index contains an empty audience"
+            );
+        }
+    }
+
+    #[test]
+    fn validation_rejects_blank_required_document_fields() {
+        for value in ["", " \t\n"] {
+            let mut title = index();
+            title.documents[0].title = value.into();
+            assert_eq!(
+                title.validate().unwrap_err(),
+                "docs index contains an invalid document"
+            );
+
+            let mut description = index();
+            description.documents[0].description = value.into();
+            assert_eq!(
+                description.validate().unwrap_err(),
+                "docs index contains an invalid document"
+            );
+
+            let mut url = index();
+            url.documents[0].url = value.into();
+            assert_eq!(
+                url.validate().unwrap_err(),
+                "docs index contains an invalid document"
+            );
+
+            let mut markdown = index();
+            markdown.documents[0].markdown = value.into();
+            assert_eq!(
+                markdown.validate().unwrap_err(),
+                "docs index contains an invalid document"
             );
         }
     }
