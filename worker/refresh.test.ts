@@ -35,6 +35,13 @@ test("rejects whitespace-only document slugs before caching the docs index", () 
   );
 });
 
+test("rejects duplicate document slugs before caching the docs index", () => {
+  assert.throws(
+    () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [validDocument, validDocument] }),
+    /docs index contains a duplicate slug: quickstart/,
+  );
+});
+
 test("rejects absent, non-string, or blank index metadata before caching", () => {
   for (const [field, value] of [["generatedAt", undefined], ["source", 42], ["generatedAt", " \t\n"], ["source", " \t\n"]] as const) {
     assert.throws(
