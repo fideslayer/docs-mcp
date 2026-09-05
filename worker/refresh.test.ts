@@ -44,12 +44,14 @@ test("rejects absent, non-string, or blank index metadata before caching", () =>
   }
 });
 
-test("rejects non-string document fields used by Worker tools", () => {
+test("rejects blank or non-string document fields used by Worker tools", () => {
   for (const field of ["title", "description", "url", "markdown"] as const) {
-    assert.throws(
-      () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, [field]: 42 }] }),
-      /docs index contains an invalid document/,
-    );
+    for (const value of [" \t\n", 42]) {
+      assert.throws(
+        () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, [field]: value }] }),
+        /docs index contains an invalid document/,
+      );
+    }
   }
 });
 
