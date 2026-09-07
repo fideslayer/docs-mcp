@@ -164,6 +164,14 @@ mod tests {
     }
 
     #[test]
+    fn rejects_a_docs_refresh_interval_above_the_safe_maximum() {
+        assert!(matches!(
+            refresh_interval((MAX_REFRESH_SECONDS + 1).to_string()),
+            Err(ConfigError::Invalid("DOCS_REFRESH_SECONDS", _))
+        ));
+    }
+
+    #[test]
     fn rejects_non_canonical_docs_refresh_intervals() {
         for value in ["not-a-number", "-1", "+1", " 1 ", "18446744073709551615"] {
             assert!(matches!(
