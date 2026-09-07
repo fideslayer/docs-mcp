@@ -42,6 +42,9 @@ impl DocsIndex {
             if !is_non_blank(&document.slug) {
                 return Err("docs index contains an empty slug".into());
             }
+            if !is_non_blank(&document.locale) {
+                return Err("docs index contains an empty locale".into());
+            }
             if [
                 &document.title,
                 &document.description,
@@ -320,6 +323,18 @@ mod tests {
             assert_eq!(
                 value.validate().unwrap_err(),
                 "docs index contains an empty slug"
+            );
+        }
+    }
+
+    #[test]
+    fn validation_rejects_blank_document_locales() {
+        for locale in ["", " \t\n"] {
+            let mut value = index();
+            value.documents[0].locale = locale.into();
+            assert_eq!(
+                value.validate().unwrap_err(),
+                "docs index contains an empty locale"
             );
         }
     }
