@@ -70,6 +70,12 @@ fn docs_index_url(value: String) -> Result<String, ConfigError> {
             "must use https".into(),
         ));
     }
+    if value.contains('#') {
+        return Err(ConfigError::Invalid(
+            "DOCS_INDEX_URL",
+            "must not include a fragment".into(),
+        ));
+    }
     origin("DOCS_INDEX_URL", &value, true)?;
     Ok(value)
 }
@@ -161,6 +167,14 @@ mod tests {
                 Err(ConfigError::Invalid("DOCS_INDEX_URL", _))
             ));
         }
+    }
+
+    #[test]
+    fn rejects_docs_index_urls_with_fragments() {
+        assert!(matches!(
+            docs_index_url("https://docs.fideslayer.com/docs-index.json#preview".to_owned()),
+            Err(ConfigError::Invalid("DOCS_INDEX_URL", _))
+        ));
     }
 
     #[test]
