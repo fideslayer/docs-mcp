@@ -77,7 +77,7 @@ POST http://127.0.0.1:8787/mcp
 | `DOCS_REFRESH_SECONDS` | Worker and Rust binary | `300` | Cache refresh interval |
 | `MCP_ANALYTICS` | Worker | configured in `wrangler.jsonc` | Analytics Engine binding for operational telemetry |
 | `DOCS_MCP_BIND` | Rust binary | `127.0.0.1:8090` | Local HTTP bind address; the Worker does not read this variable |
-| `DOCS_MCP_ALLOWED_ORIGINS` | Rust binary | unset | Optional comma-separated extra index origins. Each value must be an origin without a path or query; duplicates are ignored. |
+| `DOCS_MCP_ALLOWED_ORIGINS` | Rust binary | unset | Optional comma-separated extra index origins. Each value must be an origin without a path or query; fragments are ignored during origin canonicalization and duplicates are ignored. |
 
 The Worker uses only its Worker-specific bindings and `DOCS_INDEX_*` variables. The Rust binary derives the published index origin automatically and accepts `DOCS_MCP_ALLOWED_ORIGINS` only when local development needs additional trusted origins.
 
