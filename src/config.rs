@@ -51,6 +51,12 @@ fn bind_address(value: String) -> Result<SocketAddr, ConfigError> {
 }
 
 fn refresh_interval(value: String) -> Result<Duration, ConfigError> {
+    if value.is_empty() || !value.bytes().all(|byte| byte.is_ascii_digit()) {
+        return Err(ConfigError::Invalid(
+            "DOCS_REFRESH_SECONDS",
+            "must be a positive whole number".into(),
+        ));
+    }
     let refresh_seconds = value
         .parse::<u64>()
         .map_err(|error| ConfigError::Invalid("DOCS_REFRESH_SECONDS", error.to_string()))?;
@@ -150,8 +156,8 @@ mod tests {
     }
 
     #[test]
-    fn rejects_non_numeric_docs_refresh_intervals() {
-        for value in ["not-a-number", "-1"] {
+    fn rejects_non_canonical_docs_refresh_intervals() {
+        for value in ["not-a-number", "-1", "+1", " 1 "] {
             assert!(matches!(
                 refresh_interval(value.to_owned()),
                 Err(ConfigError::Invalid("DOCS_REFRESH_SECONDS", _))
