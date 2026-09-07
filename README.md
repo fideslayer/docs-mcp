@@ -43,6 +43,12 @@ npm run dev
 
 To exercise the native Rust server independently, run:
 
+Install `cargo-nextest` first if it is not already available; the native test command and the tracked pre-push hook both require it:
+
+```sh
+cargo install cargo-nextest --locked
+```
+
 ```sh
 cargo fmt --all -- --check
 cargo nextest run --locked
