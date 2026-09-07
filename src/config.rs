@@ -264,6 +264,19 @@ mod tests {
     }
 
     #[test]
+    fn canonicalizes_configured_origins_with_fragments() {
+        assert_eq!(
+            origin(
+                "DOCS_MCP_ALLOWED_ORIGINS",
+                "https://app.fideslayer.com#preview",
+                false
+            )
+            .unwrap(),
+            "https://app.fideslayer.com"
+        );
+    }
+
+    #[test]
     fn rejects_invalid_configured_origins_at_the_config_boundary() {
         assert!(matches!(
             allowed_origins(
