@@ -164,11 +164,11 @@ mod tests {
     }
 
     #[test]
-    fn deduplicates_configured_origins_after_trimming() {
+    fn deduplicates_configured_origins_after_trimming_and_normalizing_root_paths() {
         assert_eq!(
             allowed_origins(
                 "https://docs.fideslayer.com/docs-index.json",
-                Some(" https://app.fideslayer.com, https://docs.fideslayer.com, https://app.fideslayer.com "),
+                Some(" https://app.fideslayer.com/, https://docs.fideslayer.com, https://app.fideslayer.com "),
             )
             .unwrap(),
             vec![
