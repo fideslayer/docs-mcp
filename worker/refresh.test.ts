@@ -12,6 +12,12 @@ const validDocument = {
   markdown: "Create a Flow.",
 };
 
+test("accepts a complete docs index before it is cached", () => {
+  const index = { schemaVersion: 1, generatedAt: "now", source: "test", documents: [validDocument] };
+
+  assert.equal(validateIndex(index), index);
+});
+
 test("uses the documented default refresh interval", () => {
   assert.equal(refreshSeconds(undefined), 300);
 });
