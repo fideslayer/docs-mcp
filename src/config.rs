@@ -130,7 +130,8 @@ fn origin(variable: &'static str, value: &str, allow_path: bool) -> Result<Strin
 #[cfg(test)]
 mod tests {
     use super::{
-        ConfigError, allowed_origins, bind_address, docs_index_url, origin, refresh_interval,
+        ConfigError, MAX_REFRESH_SECONDS, allowed_origins, bind_address, docs_index_url, origin,
+        refresh_interval,
     };
 
     #[test]
@@ -155,6 +156,11 @@ mod tests {
             refresh_interval("0".to_owned()),
             Err(ConfigError::Invalid("DOCS_REFRESH_SECONDS", _))
         ));
+    }
+
+    #[test]
+    fn accepts_the_largest_safe_docs_refresh_interval() {
+        assert!(refresh_interval(MAX_REFRESH_SECONDS.to_string()).is_ok());
     }
 
     #[test]
