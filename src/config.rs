@@ -38,9 +38,16 @@ impl Config {
 }
 
 fn bind_address(value: String) -> Result<SocketAddr, ConfigError> {
-    value
+    let bind = value
         .parse::<SocketAddr>()
-        .map_err(|error| ConfigError::Invalid("DOCS_MCP_BIND", error.to_string()))
+        .map_err(|error| ConfigError::Invalid("DOCS_MCP_BIND", error.to_string()))?;
+    if bind.port() == 0 {
+        return Err(ConfigError::Invalid(
+            "DOCS_MCP_BIND",
+            "port must be greater than zero".into(),
+        ));
+    }
+    Ok(bind)
 }
 
 fn refresh_interval(value: String) -> Result<Duration, ConfigError> {
@@ -116,6 +123,14 @@ mod tests {
     fn rejects_invalid_docs_mcp_bind_addresses() {
         assert!(matches!(
             bind_address("not-an-address".to_owned()),
+            Err(ConfigError::Invalid("DOCS_MCP_BIND", _))
+        ));
+    }
+
+    #[test]
+    fn rejects_a_zero_docs_mcp_bind_port() {
+        assert!(matches!(
+            bind_address("127.0.0.1:0".to_owned()),
             Err(ConfigError::Invalid("DOCS_MCP_BIND", _))
         ));
     }
