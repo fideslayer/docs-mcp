@@ -2,6 +2,8 @@ use std::{env, net::SocketAddr, time::Duration};
 
 use thiserror::Error;
 
+const MAX_REFRESH_SECONDS: u64 = 9_007_199_254_740;
+
 #[derive(Clone, Debug)]
 pub struct Config {
     pub bind: SocketAddr,
@@ -60,10 +62,10 @@ fn refresh_interval(value: String) -> Result<Duration, ConfigError> {
     let refresh_seconds = value
         .parse::<u64>()
         .map_err(|error| ConfigError::Invalid("DOCS_REFRESH_SECONDS", error.to_string()))?;
-    if refresh_seconds == 0 {
+    if refresh_seconds == 0 || refresh_seconds > MAX_REFRESH_SECONDS {
         return Err(ConfigError::Invalid(
             "DOCS_REFRESH_SECONDS",
-            "must be greater than zero".into(),
+            "must be a positive whole number within the supported range".into(),
         ));
     }
     Ok(Duration::from_secs(refresh_seconds))
@@ -157,7 +159,7 @@ mod tests {
 
     #[test]
     fn rejects_non_canonical_docs_refresh_intervals() {
-        for value in ["not-a-number", "-1", "+1", " 1 "] {
+        for value in ["not-a-number", "-1", "+1", " 1 ", "18446744073709551615"] {
             assert!(matches!(
                 refresh_interval(value.to_owned()),
                 Err(ConfigError::Invalid("DOCS_REFRESH_SECONDS", _))
