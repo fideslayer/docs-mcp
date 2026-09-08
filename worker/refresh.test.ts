@@ -18,6 +18,12 @@ test("accepts a complete docs index before it is cached", () => {
   assert.equal(validateIndex(index), index);
 });
 
+test("accepts an empty docs index before it is cached", () => {
+  const index = { schemaVersion: 1, generatedAt: "now", source: "test", documents: [] };
+
+  assert.equal(validateIndex(index), index);
+});
+
 test("accepts a document with an optional audience before it is cached", () => {
   const index = {
     schemaVersion: 1,
