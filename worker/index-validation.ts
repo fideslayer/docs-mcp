@@ -18,11 +18,15 @@ function isNonBlankString(value: unknown): value is string {
   return typeof value === "string" && Boolean(value.trim());
 }
 
+function isCanonicalSlug(value: unknown): value is string {
+  return isNonBlankString(value) && value === value.trim();
+}
+
 function isDocument(value: unknown): value is Document {
   if (!value || typeof value !== "object") return false;
 
   const document = value as Partial<Document>;
-  if (!isNonBlankString(document.slug)) return false;
+  if (!isCanonicalSlug(document.slug)) return false;
   if (document.audience !== undefined && !isNonBlankString(document.audience)) return false;
 
   return ["title", "description", "url", "markdown"].every((field) => isNonBlankString(document[field as keyof Document]));
