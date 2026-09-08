@@ -300,6 +300,14 @@ mod tests {
     }
 
     #[test]
+    fn validation_accepts_an_empty_document_collection() {
+        let mut value = index();
+        value.documents.clear();
+
+        assert!(value.validate().is_ok());
+    }
+
+    #[test]
     fn validation_rejects_blank_index_metadata() {
         for value in ["", " \t\n"] {
             let mut generated_at = index();
