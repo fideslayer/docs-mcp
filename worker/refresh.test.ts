@@ -69,6 +69,18 @@ test("rejects duplicate document slugs before caching the docs index", () => {
   );
 });
 
+test("rejects duplicate slugs from distinct documents before caching the docs index", () => {
+  assert.throws(
+    () => validateIndex({
+      schemaVersion: 1,
+      generatedAt: "now",
+      source: "test",
+      documents: [validDocument, { ...validDocument, title: "Updated quickstart" }],
+    }),
+    /docs index contains a duplicate slug: quickstart/,
+  );
+});
+
 test("rejects absent or non-array document collections before caching", () => {
   for (const documents of [undefined, {}, "quickstart"] as const) {
     assert.throws(
