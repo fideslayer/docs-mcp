@@ -41,9 +41,9 @@ npm run test:ci-actions
 npm run dev
 ```
 
-To exercise the native Rust server independently, run:
+## Native Rust development
 
-Install `cargo-nextest` first if it is not already available; the native test command and the tracked pre-push hook both require it:
+To exercise the native Rust server independently, install `cargo-nextest` first if it is not already available. The native test command and the tracked pre-push hook both require it:
 
 ```sh
 cargo install cargo-nextest --locked
