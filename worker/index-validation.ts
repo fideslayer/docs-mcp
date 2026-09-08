@@ -29,7 +29,7 @@ function isDocument(value: unknown): value is Document {
 }
 
 export function validateIndex(value: unknown): DocsIndex {
-  if (!value || typeof value !== "object") {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error("docs index is not an object");
   }
   const index = value as Partial<DocsIndex>;
