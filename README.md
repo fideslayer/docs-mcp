@@ -82,4 +82,4 @@ The Worker uses only its Worker-specific bindings and `DOCS_INDEX_*` variables. 
 
 ## Deployment
 
-The production service is a native Cloudflare Worker; it does not use a Docker image or container runtime. See `DEPLOYMENT.md` for the hostname and routing contract.
+The production service is a TypeScript Cloudflare Worker; it does not use a Docker image or container runtime. See `DEPLOYMENT.md` for the hostname and routing contract.
