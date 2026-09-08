@@ -45,6 +45,11 @@ impl DocsIndex {
             if document.slug != document.slug.trim() {
                 return Err("docs index contains a non-canonical slug".into());
             }
+            if !document.canonical_slug.is_empty()
+                && document.canonical_slug != document.canonical_slug.trim()
+            {
+                return Err("docs index contains a non-canonical canonical slug".into());
+            }
             if !is_non_blank(&document.locale) {
                 return Err("docs index contains an empty locale".into());
             }
@@ -346,6 +351,18 @@ mod tests {
             assert_eq!(
                 value.validate().unwrap_err(),
                 "docs index contains a non-canonical slug"
+            );
+        }
+    }
+
+    #[test]
+    fn validation_rejects_nonempty_canonical_slugs_with_leading_or_trailing_whitespace() {
+        for canonical_slug in [" quickstart", "quickstart ", "\tquickstart\n"] {
+            let mut value = index();
+            value.documents[0].canonical_slug = canonical_slug.into();
+            assert_eq!(
+                value.validate().unwrap_err(),
+                "docs index contains a non-canonical canonical slug"
             );
         }
     }
