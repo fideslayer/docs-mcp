@@ -36,8 +36,7 @@ Install the repository's tracked pre-push checks once per clone:
 ```sh
 npm ci
 npm run typecheck
-npm run test:worker-config
-npm run test:ci-actions
+npm test
 npm run dev
 ```
 
