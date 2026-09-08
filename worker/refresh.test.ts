@@ -98,8 +98,8 @@ test("rejects blank or non-string document fields used by Worker tools", () => {
   }
 });
 
-test("rejects blank or non-string optional document audience", () => {
-  for (const audience of [" \t\n", 42]) {
+test("rejects blank, null, or non-string optional document audience", () => {
+  for (const audience of [" \t\n", null, 42]) {
     assert.throws(
       () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, audience }] }),
       /docs index contains an invalid document/,
