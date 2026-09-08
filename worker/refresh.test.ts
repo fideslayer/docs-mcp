@@ -29,6 +29,12 @@ test("accepts a document with an optional audience before it is cached", () => {
   assert.equal(validateIndex(index), index);
 });
 
+test("rejects non-object docs indexes before they can be cached", () => {
+  for (const index of [null, [], "docs-index"] as const) {
+    assert.throws(() => validateIndex(index), /docs index is not an object/);
+  }
+});
+
 test("uses the documented default refresh interval", () => {
   assert.equal(refreshSeconds(undefined), 300);
 });
