@@ -68,6 +68,15 @@ test("rejects whitespace-only document slugs before caching the docs index", () 
   );
 });
 
+test("rejects non-string document slugs before caching the docs index", () => {
+  for (const slug of [null, 42, {}]) {
+    assert.throws(
+      () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, slug }] }),
+      /docs index contains an invalid document/,
+    );
+  }
+});
+
 test("rejects document slugs with leading or trailing whitespace before caching", () => {
   for (const slug of [" quickstart", "quickstart ", "\tquickstart\n"]) {
     assert.throws(
