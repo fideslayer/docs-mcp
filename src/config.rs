@@ -118,6 +118,12 @@ fn origin(variable: &'static str, value: &str, allow_path: bool) -> Result<Strin
     let authority = uri
         .authority()
         .ok_or_else(|| ConfigError::Invalid(variable, "must include an authority".into()))?;
+    if authority.host().is_empty() {
+        return Err(ConfigError::Invalid(
+            variable,
+            "must include a non-empty host".into(),
+        ));
+    }
     if authority.as_str().contains('@') {
         return Err(ConfigError::Invalid(
             variable,
@@ -189,7 +195,11 @@ mod tests {
 
     #[test]
     fn rejects_insecure_or_malformed_docs_index_urls() {
-        for value in ["http://docs.fideslayer.com/docs-index.json", "https://"] {
+        for value in [
+            "http://docs.fideslayer.com/docs-index.json",
+            "https://",
+            "https://:443/docs-index.json",
+        ] {
             assert!(matches!(
                 docs_index_url(value.to_owned()),
                 Err(ConfigError::Invalid("DOCS_INDEX_URL", _))
