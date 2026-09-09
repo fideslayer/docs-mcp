@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 
+use http::Uri;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -81,6 +82,9 @@ impl DocsIndex {
             {
                 return Err("docs index contains an empty audience".into());
             }
+            if !is_safe_document_url(&document.url) {
+                return Err("docs index contains an invalid document URL".into());
+            }
             if !slugs.insert(document.slug.as_str()) {
                 return Err(format!(
                     "docs index contains a duplicate slug: {}",
@@ -121,6 +125,16 @@ impl DocsIndex {
 
 fn is_non_blank(value: &str) -> bool {
     !value.trim().is_empty()
+}
+
+fn is_safe_document_url(value: &str) -> bool {
+    let Ok(uri) = value.parse::<Uri>() else {
+        return false;
+    };
+    uri.scheme_str() == Some("https")
+        && uri
+            .authority()
+            .is_some_and(|authority| !authority.as_str().contains('@'))
 }
 
 fn serialize_canonical_slug<S>(
@@ -452,6 +466,22 @@ mod tests {
             assert_eq!(
                 markdown.validate().unwrap_err(),
                 "docs index contains an invalid document"
+            );
+        }
+    }
+
+    #[test]
+    fn validation_rejects_non_https_or_credential_bearing_document_urls() {
+        for url in [
+            "http://docs.fideslayer.com/quickstart/",
+            "https://reader:secret@docs.fideslayer.com/quickstart/",
+            "not-a-url",
+        ] {
+            let mut value = index();
+            value.documents[0].url = url.into();
+            assert_eq!(
+                value.validate().unwrap_err(),
+                "docs index contains an invalid document URL"
             );
         }
     }
