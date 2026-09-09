@@ -114,8 +114,8 @@ test("rejects blank, null, or non-string optional document locales before cachin
   }
 });
 
-test("rejects non-canonical optional document canonical slugs before caching", () => {
-  for (const canonicalSlug of [" quickstart", "quickstart ", "\tquickstart\n", null, 42]) {
+test("rejects blank or non-canonical optional document canonical slugs before caching", () => {
+  for (const canonicalSlug of ["", " \t\n", " quickstart", "quickstart ", "\tquickstart\n", null, 42]) {
     assert.throws(
       () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, canonicalSlug }] }),
       /docs index contains an invalid document/,
