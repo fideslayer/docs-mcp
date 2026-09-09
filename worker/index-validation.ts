@@ -24,6 +24,21 @@ function isCanonicalSlug(value: unknown): value is string {
   return isNonBlankString(value) && value === value.trim();
 }
 
+function isSafeDocumentUrl(value: unknown): value is string {
+  if (!isNonBlankString(value)) return false;
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      !url.username &&
+      !url.password &&
+      value === url.href
+    );
+  } catch {
+    return false;
+  }
+}
+
 function isDocument(value: unknown): value is Document {
   if (!value || typeof value !== "object") return false;
 
@@ -33,7 +48,7 @@ function isDocument(value: unknown): value is Document {
   if (document.canonicalSlug !== undefined && !isCanonicalSlug(document.canonicalSlug)) return false;
   if (document.audience !== undefined && !isNonBlankString(document.audience)) return false;
 
-  return ["title", "description", "url", "markdown"].every((field) => isNonBlankString(document[field as keyof Document]));
+  return ["title", "description", "markdown"].every((field) => isNonBlankString(document[field as keyof Document])) && isSafeDocumentUrl(document.url);
 }
 
 export function validateIndex(value: unknown): DocsIndex {
