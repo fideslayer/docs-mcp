@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use http::Uri;
+use reqwest::Url;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -128,13 +128,14 @@ fn is_non_blank(value: &str) -> bool {
 }
 
 fn is_safe_document_url(value: &str) -> bool {
-    let Ok(uri) = value.parse::<Uri>() else {
+    let Ok(url) = Url::parse(value) else {
         return false;
     };
-    uri.scheme_str() == Some("https")
-        && uri.authority().is_some_and(|authority| {
-            !authority.host().is_empty() && !authority.as_str().contains('@')
-        })
+    url.scheme() == "https"
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.host_str().is_some_and(|host| !host.is_empty())
+        && value == url.as_str()
 }
 
 fn serialize_canonical_slug<S>(
@@ -502,6 +503,22 @@ mod tests {
             "https://reader:secret@docs.fideslayer.com/quickstart/",
             "https://:443/quickstart/",
             "not-a-url",
+        ] {
+            let mut value = index();
+            value.documents[0].url = url.into();
+            assert_eq!(
+                value.validate().unwrap_err(),
+                "docs index contains an invalid document URL"
+            );
+        }
+    }
+
+    #[test]
+    fn validation_rejects_published_document_urls_that_require_normalization() {
+        for url in [
+            "HTTPS://docs.fideslayer.com/quickstart/",
+            "https://docs.fideslayer.com:443/quickstart/",
+            "https://docs.fideslayer.com",
         ] {
             let mut value = index();
             value.documents[0].url = url.into();
