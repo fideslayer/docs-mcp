@@ -483,6 +483,7 @@ mod tests {
 
         assert_eq!(value.documents[0].locale, "en");
         assert_eq!(value.documents[0].canonical_slug, "");
+        assert!(value.validate().is_ok());
     }
 
     #[test]
