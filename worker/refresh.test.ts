@@ -201,6 +201,15 @@ test("rejects non-HTTPS or credential-bearing document URLs before caching", () 
   }
 });
 
+test("rejects published document URLs that require URL normalization before caching", () => {
+  for (const url of ["HTTPS://docs.fideslayer.com/quickstart/", "https://docs.fideslayer.com:443/quickstart/", "https://docs.fideslayer.com"]) {
+    assert.throws(
+      () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, url }] }),
+      /docs index contains an invalid document/,
+    );
+  }
+});
+
 test("rejects blank, null, or non-string optional document audience", () => {
   for (const audience of [" \t\n", null, 42]) {
     assert.throws(
