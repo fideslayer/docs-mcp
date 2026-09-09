@@ -206,6 +206,17 @@ mod tests {
     }
 
     #[test]
+    fn rejects_configured_origins_with_user_info() {
+        assert!(matches!(
+            allowed_origins(
+                "https://docs.fideslayer.com/docs-index.json",
+                Some("https://reader:secret@app.fideslayer.com"),
+            ),
+            Err(ConfigError::Invalid("DOCS_MCP_ALLOWED_ORIGINS", _))
+        ));
+    }
+
+    #[test]
     fn rejects_docs_index_urls_with_fragments() {
         assert!(matches!(
             docs_index_url("https://docs.fideslayer.com/docs-index.json#preview".to_owned()),
