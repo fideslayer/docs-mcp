@@ -17,8 +17,12 @@ pub struct Document {
     pub slug: String,
     #[serde(default = "default_locale")]
     pub locale: String,
-    #[serde(default, alias = "canonicalSlug")]
-    pub canonical_slug: String,
+    #[serde(
+        default,
+        alias = "canonicalSlug",
+        serialize_with = "serialize_canonical_slug"
+    )]
+    pub canonical_slug: Option<String>,
     pub title: String,
     pub description: String,
     pub audience: Option<String>,
@@ -45,10 +49,13 @@ impl DocsIndex {
             if document.slug != document.slug.trim() {
                 return Err("docs index contains a non-canonical slug".into());
             }
-            if !document.canonical_slug.is_empty()
-                && document.canonical_slug != document.canonical_slug.trim()
-            {
-                return Err("docs index contains a non-canonical canonical slug".into());
+            if let Some(canonical_slug) = &document.canonical_slug {
+                if !is_non_blank(canonical_slug) {
+                    return Err("docs index contains an empty canonical slug".into());
+                }
+                if canonical_slug != canonical_slug.trim() {
+                    return Err("docs index contains a non-canonical canonical slug".into());
+                }
             }
             if !is_non_blank(&document.locale) {
                 return Err("docs index contains an empty locale".into());
@@ -116,6 +123,16 @@ fn is_non_blank(value: &str) -> bool {
     !value.trim().is_empty()
 }
 
+fn serialize_canonical_slug<S>(
+    canonical_slug: &Option<String>,
+    serializer: S,
+) -> Result<S::Ok, S::Error>
+where
+    S: serde::Serializer,
+{
+    serializer.serialize_str(canonical_slug.as_deref().unwrap_or_default())
+}
+
 fn default_locale() -> String {
     "en".into()
 }
@@ -132,7 +149,7 @@ mod tests {
             documents: vec![Document {
                 slug: "quickstart".into(),
                 locale: "en".into(),
-                canonical_slug: "quickstart".into(),
+                canonical_slug: Some("quickstart".into()),
                 title: "Quickstart".into(),
                 description: "Create a Flow".into(),
                 audience: None,
@@ -166,7 +183,7 @@ mod tests {
         value.documents.push(Document {
             slug: "title-match".into(),
             locale: "en".into(),
-            canonical_slug: "title-match".into(),
+            canonical_slug: Some("title-match".into()),
             title: "Title-only phrase".into(),
             description: "No matching description".into(),
             audience: None,
@@ -176,7 +193,7 @@ mod tests {
         value.documents.push(Document {
             slug: "description-match".into(),
             locale: "en".into(),
-            canonical_slug: "description-match".into(),
+            canonical_slug: Some("description-match".into()),
             title: "No matching title".into(),
             description: "Description-only phrase".into(),
             audience: None,
@@ -186,7 +203,7 @@ mod tests {
         value.documents.push(Document {
             slug: "markdown-match".into(),
             locale: "en".into(),
-            canonical_slug: "markdown-match".into(),
+            canonical_slug: Some("markdown-match".into()),
             title: "No matching title".into(),
             description: "No matching description".into(),
             audience: None,
@@ -234,7 +251,7 @@ mod tests {
         value.documents.push(Document {
             slug: "demarrage".into(),
             locale: "fr".into(),
-            canonical_slug: "quickstart".into(),
+            canonical_slug: Some("quickstart".into()),
             title: "Démarrage rapide".into(),
             description: "Créer un Flow".into(),
             audience: None,
@@ -254,7 +271,7 @@ mod tests {
         value.documents.push(Document {
             slug: "demarrage".into(),
             locale: "fr".into(),
-            canonical_slug: "quickstart".into(),
+            canonical_slug: Some("quickstart".into()),
             title: "Démarrage rapide".into(),
             description: "Créer un Flow".into(),
             audience: None,
@@ -279,7 +296,7 @@ mod tests {
         value.documents.push(Document {
             slug: "flows".into(),
             locale: "en".into(),
-            canonical_slug: "flows".into(),
+            canonical_slug: Some("flows".into()),
             title: "Flows".into(),
             description: "Review a Flow".into(),
             audience: None,
@@ -362,7 +379,7 @@ mod tests {
     fn validation_rejects_nonempty_canonical_slugs_with_leading_or_trailing_whitespace() {
         for canonical_slug in [" quickstart", "quickstart ", "\tquickstart\n"] {
             let mut value = index();
-            value.documents[0].canonical_slug = canonical_slug.into();
+            value.documents[0].canonical_slug = Some(canonical_slug.into());
             assert_eq!(
                 value.validate().unwrap_err(),
                 "docs index contains a non-canonical canonical slug"
@@ -455,7 +472,7 @@ mod tests {
         let mut value = index();
         let mut french_copy = value.documents[0].clone();
         french_copy.locale = "fr".into();
-        french_copy.canonical_slug = "demarrage".into();
+        french_copy.canonical_slug = Some("demarrage".into());
         value.documents.push(french_copy);
 
         assert_eq!(
@@ -482,8 +499,36 @@ mod tests {
         .expect("legacy docs index should deserialize");
 
         assert_eq!(value.documents[0].locale, "en");
-        assert_eq!(value.documents[0].canonical_slug, "");
-        assert!(value.validate().is_ok());
+        assert_eq!(value.documents[0].canonical_slug, None);
+        assert!(value.clone().validate().is_ok());
+        assert_eq!(
+            serde_json::to_value(value).expect("legacy docs index should serialize")["documents"]
+                [0]["canonicalSlug"],
+            ""
+        );
+    }
+
+    #[test]
+    fn validation_rejects_an_explicitly_blank_canonical_slug() {
+        let value: DocsIndex = serde_json::from_value(serde_json::json!({
+            "schemaVersion": 1,
+            "generatedAt": "now",
+            "source": "test",
+            "documents": [{
+                "slug": "quickstart",
+                "canonicalSlug": "",
+                "title": "Quickstart",
+                "description": "Start here",
+                "url": "https://docs.fideslayer.com/quickstart/",
+                "markdown": "Create a Flow."
+            }]
+        }))
+        .expect("index with an explicit canonical slug should deserialize");
+
+        assert_eq!(
+            value.validate().unwrap_err(),
+            "docs index contains an empty canonical slug"
+        );
     }
 
     #[test]
@@ -505,7 +550,10 @@ mod tests {
         }))
         .expect("published docs index should deserialize");
 
-        assert_eq!(value.documents[0].canonical_slug, "quickstart");
+        assert_eq!(
+            value.documents[0].canonical_slug.as_deref(),
+            Some("quickstart")
+        );
     }
 
     #[test]
