@@ -132,9 +132,9 @@ fn is_safe_document_url(value: &str) -> bool {
         return false;
     };
     uri.scheme_str() == Some("https")
-        && uri
-            .authority()
-            .is_some_and(|authority| !authority.as_str().contains('@'))
+        && uri.authority().is_some_and(|authority| {
+            !authority.host().is_empty() && !authority.as_str().contains('@')
+        })
 }
 
 fn serialize_canonical_slug<S>(
@@ -475,6 +475,7 @@ mod tests {
         for url in [
             "http://docs.fideslayer.com/quickstart/",
             "https://reader:secret@docs.fideslayer.com/quickstart/",
+            "https://:443/quickstart/",
             "not-a-url",
         ] {
             let mut value = index();
