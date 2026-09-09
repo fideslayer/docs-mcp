@@ -105,8 +105,8 @@ test("rejects non-string document slugs before caching the docs index", () => {
   }
 });
 
-test("rejects blank, null, or non-string optional document locales before caching", () => {
-  for (const locale of [" \t\n", null, 42]) {
+test("rejects blank, non-canonical, null, or non-string optional document locales before caching", () => {
+  for (const locale of [" \t\n", " fr", "fr ", "\tfr\n", null, 42]) {
     assert.throws(
       () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, locale }] }),
       /docs index contains an invalid document/,

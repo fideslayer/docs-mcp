@@ -53,6 +53,9 @@ impl DocsIndex {
             if !is_non_blank(&document.locale) {
                 return Err("docs index contains an empty locale".into());
             }
+            if document.locale != document.locale.trim() {
+                return Err("docs index contains a non-canonical locale".into());
+            }
             if [
                 &document.title,
                 &document.description,
@@ -375,6 +378,18 @@ mod tests {
             assert_eq!(
                 value.validate().unwrap_err(),
                 "docs index contains an empty locale"
+            );
+        }
+    }
+
+    #[test]
+    fn validation_rejects_document_locales_with_leading_or_trailing_whitespace() {
+        for locale in [" fr", "fr ", "\tfr\n"] {
+            let mut value = index();
+            value.documents[0].locale = locale.into();
+            assert_eq!(
+                value.validate().unwrap_err(),
+                "docs index contains a non-canonical locale"
             );
         }
     }

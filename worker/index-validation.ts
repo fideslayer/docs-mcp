@@ -29,7 +29,7 @@ function isDocument(value: unknown): value is Document {
 
   const document = value as Partial<Document>;
   if (!isCanonicalSlug(document.slug)) return false;
-  if (document.locale !== undefined && !isNonBlankString(document.locale)) return false;
+  if (document.locale !== undefined && !isCanonicalSlug(document.locale)) return false;
   if (document.canonicalSlug !== undefined && !isCanonicalSlug(document.canonicalSlug)) return false;
   if (document.audience !== undefined && !isNonBlankString(document.audience)) return false;
 
