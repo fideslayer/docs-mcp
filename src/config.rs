@@ -118,6 +118,12 @@ fn origin(variable: &'static str, value: &str, allow_path: bool) -> Result<Strin
     let authority = uri
         .authority()
         .ok_or_else(|| ConfigError::Invalid(variable, "must include an authority".into()))?;
+    if authority.as_str().contains('@') {
+        return Err(ConfigError::Invalid(
+            variable,
+            "must not include user info".into(),
+        ));
+    }
     if !allow_path && (uri.path() != "/" || uri.query().is_some()) {
         return Err(ConfigError::Invalid(
             variable,
@@ -189,6 +195,14 @@ mod tests {
                 Err(ConfigError::Invalid("DOCS_INDEX_URL", _))
             ));
         }
+    }
+
+    #[test]
+    fn rejects_docs_index_urls_with_user_info() {
+        assert!(matches!(
+            docs_index_url("https://reader:secret@docs.fideslayer.com/docs-index.json".to_owned()),
+            Err(ConfigError::Invalid("DOCS_INDEX_URL", _))
+        ));
     }
 
     #[test]
