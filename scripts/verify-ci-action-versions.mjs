@@ -5,16 +5,18 @@ import test from "node:test";
 const workflowPath = new URL("../.github/workflows/ci.yml", import.meta.url);
 const cargoTomlPath = new URL("../Cargo.toml", import.meta.url);
 
-function countUses(workflow, action) {
-  return workflow.match(new RegExp(`uses: ${action}@v7`, "g"))?.length ?? 0;
+function actionVersions(workflow, action) {
+  return [...workflow.matchAll(new RegExp(`uses: ${action}@([^\\s]+)`, "g"))].map((match) => match[1]);
 }
 
 test("CI uses the documented v7 checkout and Node setup actions", async () => {
   const workflow = await readFile(workflowPath, "utf8");
 
-  assert.equal(countUses(workflow, "actions/checkout"), 3);
-  assert.equal(countUses(workflow, "actions/setup-node"), 2);
-  assert.doesNotMatch(workflow, /uses: actions\/(?:checkout|setup-node)@v[0-6]/);
+  for (const action of ["actions/checkout", "actions/setup-node"]) {
+    const versions = actionVersions(workflow, action);
+    assert.ok(versions.length > 0, `CI must use ${action}`);
+    assert.deepEqual(versions, Array(versions.length).fill("v7"));
+  }
 });
 
 test("CI Rust toolchain honors the package MSRV", async () => {
