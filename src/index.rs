@@ -325,6 +325,31 @@ mod tests {
     }
 
     #[test]
+    fn search_preserves_index_order_when_limited() {
+        let mut value = index();
+        value.documents.push(Document {
+            slug: "flows".into(),
+            locale: "en".into(),
+            canonical_slug: Some("flows".into()),
+            title: "Flows".into(),
+            description: "Review a Flow".into(),
+            audience: None,
+            url: "https://docs.fideslayer.com/flows/".into(),
+            markdown: "Review Flow runs.".into(),
+        });
+
+        let matches = value.search("flow", 2, Some("en"));
+
+        assert_eq!(
+            matches
+                .iter()
+                .map(|document| document.slug.as_str())
+                .collect::<Vec<_>>(),
+            ["quickstart", "flows"]
+        );
+    }
+
+    #[test]
     fn search_with_a_zero_limit_returns_no_documents() {
         let value = index();
 
