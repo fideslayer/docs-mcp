@@ -59,7 +59,7 @@ impl DocsMcp {
                 json!({
                     "slug": document.slug,
                     "locale": document.locale,
-                    "canonicalSlug": document.canonical_slug,
+                    "canonicalSlug": document.canonical_slug.as_deref().unwrap_or_default(),
                     "title": document.title,
                     "description": document.description,
                     "url": document.url,
@@ -106,7 +106,7 @@ impl DocsMcp {
                 json!({
                     "slug": document.slug,
                     "locale": document.locale,
-                    "canonicalSlug": document.canonical_slug,
+                    "canonicalSlug": document.canonical_slug.as_deref().unwrap_or_default(),
                     "title": document.title,
                     "url": document.url,
                 })
