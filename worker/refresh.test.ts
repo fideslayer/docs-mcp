@@ -208,6 +208,15 @@ test("rejects non-HTTPS or credential-bearing document URLs before caching", () 
   }
 });
 
+test("accepts canonical document URLs with valid percent escapes before caching", () => {
+  const url = "https://docs.fideslayer.com/guides/caf%C3%A9/?section=%E2%9C%93#r%C3%A9sum%C3%A9";
+
+  assert.equal(
+    validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, url }] }).documents[0].url,
+    url,
+  );
+});
+
 test("rejects HTTPS document URLs without an explicit host before caching", () => {
   for (const url of ["https:/quickstart/", "https:///quickstart/"]) {
     assert.throws(
