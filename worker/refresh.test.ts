@@ -193,7 +193,12 @@ test("rejects blank or non-string document fields used by Worker tools", () => {
 });
 
 test("rejects non-HTTPS or credential-bearing document URLs before caching", () => {
-  for (const url of ["http://docs.fideslayer.com/quickstart/", "https://reader:secret@docs.fideslayer.com/quickstart/", "not-a-url"]) {
+  for (const url of [
+    "http://docs.fideslayer.com/quickstart/",
+    "https://reader:secret@docs.fideslayer.com/quickstart/",
+    "https://docs.fideslayer.com/quickstart/%zz",
+    "not-a-url",
+  ]) {
     assert.throws(
       () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, url }] }),
       /docs index contains an invalid document/,
