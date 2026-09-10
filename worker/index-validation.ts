@@ -32,6 +32,7 @@ function isSafeDocumentUrl(value: unknown): value is string {
       url.protocol === "https:" &&
       !url.username &&
       !url.password &&
+      ![url.pathname, url.search, url.hash].some((component) => /%(?![0-9A-Fa-f]{2})/.test(component)) &&
       value === url.href
     );
   } catch {
