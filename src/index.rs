@@ -135,7 +135,33 @@ fn is_safe_document_url(value: &str) -> bool {
         && url.username().is_empty()
         && url.password().is_none()
         && url.host_str().is_some_and(|host| !host.is_empty())
+        && [
+            url.path(),
+            url.query().unwrap_or_default(),
+            url.fragment().unwrap_or_default(),
+        ]
+        .iter()
+        .all(|component| !has_malformed_percent_escape(component))
         && value == url.as_str()
+}
+
+fn has_malformed_percent_escape(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'%' {
+            if index + 2 >= bytes.len()
+                || !bytes[index + 1].is_ascii_hexdigit()
+                || !bytes[index + 2].is_ascii_hexdigit()
+            {
+                return true;
+            }
+            index += 3;
+        } else {
+            index += 1;
+        }
+    }
+    false
 }
 
 fn serialize_canonical_slug<S>(
@@ -503,6 +529,22 @@ mod tests {
             "https://reader:secret@docs.fideslayer.com/quickstart/",
             "https://:443/quickstart/",
             "not-a-url",
+        ] {
+            let mut value = index();
+            value.documents[0].url = url.into();
+            assert_eq!(
+                value.validate().unwrap_err(),
+                "docs index contains an invalid document URL"
+            );
+        }
+    }
+
+    #[test]
+    fn validation_rejects_document_urls_with_malformed_percent_escapes() {
+        for url in [
+            "https://docs.fideslayer.com/quickstart/%zz",
+            "https://docs.fideslayer.com/quickstart/?redirect=%zz",
+            "https://docs.fideslayer.com/quickstart/#section%zz",
         ] {
             let mut value = index();
             value.documents[0].url = url.into();
