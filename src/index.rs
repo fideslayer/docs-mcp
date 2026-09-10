@@ -519,6 +519,8 @@ mod tests {
             "HTTPS://docs.fideslayer.com/quickstart/",
             "https://docs.fideslayer.com:443/quickstart/",
             "https://docs.fideslayer.com",
+            " https://docs.fideslayer.com/quickstart/",
+            "https://docs.fideslayer.com/quickstart/ \t",
         ] {
             let mut value = index();
             value.documents[0].url = url.into();
