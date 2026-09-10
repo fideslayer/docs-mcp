@@ -227,7 +227,13 @@ test("rejects HTTPS document URLs without an explicit host before caching", () =
 });
 
 test("rejects published document URLs that require URL normalization before caching", () => {
-  for (const url of ["HTTPS://docs.fideslayer.com/quickstart/", "https://docs.fideslayer.com:443/quickstart/", "https://docs.fideslayer.com"]) {
+  for (const url of [
+    "HTTPS://docs.fideslayer.com/quickstart/",
+    "https://docs.fideslayer.com:443/quickstart/",
+    "https://docs.fideslayer.com",
+    " https://docs.fideslayer.com/quickstart/",
+    "https://docs.fideslayer.com/quickstart/ \t",
+  ]) {
     assert.throws(
       () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, url }] }),
       /docs index contains an invalid document/,
