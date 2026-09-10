@@ -197,6 +197,8 @@ test("rejects non-HTTPS or credential-bearing document URLs before caching", () 
     "http://docs.fideslayer.com/quickstart/",
     "https://reader:secret@docs.fideslayer.com/quickstart/",
     "https://docs.fideslayer.com/quickstart/%zz",
+    "https://docs.fideslayer.com/quickstart/?redirect=%zz",
+    "https://docs.fideslayer.com/quickstart/#section%zz",
     "not-a-url",
   ]) {
     assert.throws(
