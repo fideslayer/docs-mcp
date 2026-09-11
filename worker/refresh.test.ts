@@ -218,7 +218,7 @@ test("accepts canonical document URLs with valid percent escapes before caching"
 });
 
 test("rejects HTTPS document URLs without an explicit host before caching", () => {
-  for (const url of ["https:/quickstart/", "https:///quickstart/"]) {
+  for (const url of ["https:/quickstart/", "https:///quickstart/", "https://:443/quickstart/"]) {
     assert.throws(
       () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, url }] }),
       /docs index contains an invalid document/,
