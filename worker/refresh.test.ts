@@ -241,8 +241,19 @@ test("rejects published document URLs that require URL normalization before cach
   }
 });
 
-test("rejects blank, null, or non-string optional document audience", () => {
-  for (const audience of [" \t\n", null, 42]) {
+test("accepts a document with a nullable optional audience before it is cached", () => {
+  const index = {
+    schemaVersion: 1,
+    generatedAt: "now",
+    source: "test",
+    documents: [{ ...validDocument, audience: null }],
+  };
+
+  assert.equal(validateIndex(index), index);
+});
+
+test("rejects blank or non-string optional document audience", () => {
+  for (const audience of [" \t\n", 42]) {
     assert.throws(
       () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, audience }] }),
       /docs index contains an invalid document/,
