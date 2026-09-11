@@ -258,6 +258,21 @@ mod tests {
     }
 
     #[test]
+    fn preserves_a_configured_origin_non_default_port() {
+        assert_eq!(
+            allowed_origins(
+                "https://docs.fideslayer.com/docs-index.json",
+                Some("https://app.fideslayer.com:8443"),
+            )
+            .unwrap(),
+            vec![
+                "https://docs.fideslayer.com".to_owned(),
+                "https://app.fideslayer.com:8443".to_owned(),
+            ]
+        );
+    }
+
+    #[test]
     fn ignores_blank_configured_origin_entries() {
         assert_eq!(
             allowed_origins(
