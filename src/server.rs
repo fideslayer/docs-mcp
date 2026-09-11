@@ -50,7 +50,7 @@ impl DocsMcp {
             Ok(index) => index,
             Err(error) => return Ok(failure(error)),
         };
-        let limit = input.limit.unwrap_or(10).clamp(1, 20) as usize;
+        let limit = search_limit(input.limit);
         let locale = input.locale.as_deref().unwrap_or("en");
         let documents = index
             .search(&input.query, limit, Some(locale))
@@ -123,6 +123,10 @@ impl rmcp::ServerHandler for DocsMcp {
     }
 }
 
+fn search_limit(limit: Option<u8>) -> usize {
+    limit.unwrap_or(10).clamp(1, 20) as usize
+}
+
 fn success(value: serde_json::Value) -> CallToolResult {
     CallToolResult::success(vec![ContentBlock::text(value.to_string())])
 }
@@ -137,7 +141,7 @@ mod tests {
 
     use rmcp::ServerHandler;
 
-    use super::DocsMcp;
+    use super::{DocsMcp, search_limit};
     use crate::{config::Config, state::AppState};
 
     #[test]
@@ -150,6 +154,14 @@ mod tests {
         names.sort();
 
         assert_eq!(names, ["fetch_doc", "list_sections", "search_docs"]);
+    }
+
+    #[test]
+    fn search_limit_defaults_and_stays_within_the_documented_bounds() {
+        assert_eq!(search_limit(None), 10);
+        assert_eq!(search_limit(Some(0)), 1);
+        assert_eq!(search_limit(Some(20)), 20);
+        assert_eq!(search_limit(Some(21)), 20);
     }
 
     #[test]
