@@ -23,3 +23,19 @@ test("returns the documented health contract without loading the docs index", as
   });
   assert.deepEqual(tracked, []);
 });
+
+test("rejects non-MCP paths without loading the docs index", async () => {
+  const tracked: Array<Promise<unknown>> = [];
+  const context = {
+    passThroughOnException() {},
+    waitUntil(promise: Promise<unknown>) {
+      tracked.push(promise);
+    },
+  } as ExecutionContext;
+
+  const response = await worker.fetch(new Request("https://docs.fideslayer.com/unexpected"), {}, context);
+
+  assert.equal(response.status, 404);
+  assert.equal(await response.text(), "Not found");
+  assert.deepEqual(tracked, []);
+});
