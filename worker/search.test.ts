@@ -1,0 +1,87 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import type { Document } from "./index-validation.ts";
+import { searchDocuments } from "./search.ts";
+
+const quickstart: Document = {
+  slug: "quickstart",
+  title: "Quickstart",
+  description: "Create a Flow",
+  url: "https://docs.fideslayer.com/quickstart/",
+  markdown: "Create a Flow and start a Run.",
+};
+
+const flows: Document = {
+  slug: "flows",
+  title: "Flows",
+  description: "Review a Flow",
+  url: "https://docs.fideslayer.com/flows/",
+  markdown: "Review Flow runs.",
+};
+
+test("requires all terms to match and returns matching documents", () => {
+  const results = searchDocuments([quickstart], "create flow", 10);
+
+  assert.equal(results.length, 1);
+  assert.equal(results[0].slug, "quickstart");
+  assert.deepEqual(searchDocuments([quickstart], "missing", 10), []);
+});
+
+test("returns no documents for a blank query", () => {
+  for (const query of ["", " \t\n"]) {
+    assert.deepEqual(searchDocuments([quickstart], query, 10), []);
+  }
+});
+
+test("matches titles, descriptions, and markdown", () => {
+  const titleMatch: Document = { ...quickstart, slug: "title-match", title: "Title-only phrase", description: "No match", markdown: "No match" };
+  const descriptionMatch: Document = { ...quickstart, slug: "description-match", title: "No match", description: "Description-only phrase", markdown: "No match" };
+  const markdownMatch: Document = { ...quickstart, slug: "markdown-match", title: "No match", description: "No match", markdown: "Markdown-only phrase" };
+  const documents = [titleMatch, descriptionMatch, markdownMatch];
+
+  for (const [query, slug] of [
+    ["title-only", "title-match"],
+    ["description-only", "description-match"],
+    ["markdown-only", "markdown-match"],
+  ]) {
+    const results = searchDocuments(documents, query, 10);
+    assert.equal(results.length, 1);
+    assert.equal(results[0].slug, slug);
+  }
+});
+
+test("matches case-insensitively", () => {
+  const results = searchDocuments([quickstart], "CREATE FLOW", 10);
+
+  assert.equal(results.length, 1);
+  assert.equal(results[0].slug, "quickstart");
+});
+
+test("limits matching documents while preserving index order", () => {
+  const documents = [quickstart, flows];
+
+  assert.deepEqual(
+    searchDocuments(documents, "flow", 1).map((document) => document.slug),
+    ["quickstart"],
+  );
+  assert.deepEqual(
+    searchDocuments(documents, "flow", 2).map((document) => document.slug),
+    ["quickstart", "flows"],
+  );
+});
+
+test("a zero limit returns no documents", () => {
+  assert.deepEqual(searchDocuments([quickstart], "flow", 0), []);
+});
+
+test("returns only the fields Worker tools expose", () => {
+  const results = searchDocuments([quickstart], "flow", 10);
+
+  assert.deepEqual(results[0], {
+    slug: "quickstart",
+    title: "Quickstart",
+    description: "Create a Flow",
+    url: "https://docs.fideslayer.com/quickstart/",
+  });
+});

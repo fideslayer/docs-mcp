@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { validateIndex, type DocsIndex, type Document } from "./index-validation";
 import { refreshSeconds } from "./refresh";
+import { searchDocuments } from "./search";
 
 interface Env {
   MCP_ANALYTICS?: AnalyticsEngineDataset;
@@ -105,16 +106,7 @@ function createServer(env: Env, waitUntil: WaitUntil): McpServer {
       const started = performance.now();
       try {
         const index = await loadIndex(env, waitUntil);
-        const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-        const documents = terms.length === 0
-          ? []
-          : index.documents
-              .filter((document) => {
-                const haystack = `${document.title} ${document.description} ${document.markdown}`.toLowerCase();
-                return terms.every((term) => haystack.includes(term));
-              })
-              .slice(0, limit)
-              .map(({ slug, title, description, url }) => ({ slug, title, description, url }));
+        const documents = searchDocuments(index.documents, query, limit);
         track(env, waitUntil, "tool:search_docs", "ok", performance.now() - started, documents.length);
         trackSearchResults(env, waitUntil, documents);
         return { content: [{ type: "text", text: JSON.stringify({ query, documents }) }] };
