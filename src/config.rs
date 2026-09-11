@@ -235,6 +235,14 @@ mod tests {
     }
 
     #[test]
+    fn defaults_allowed_origins_to_the_docs_site_origin() {
+        assert_eq!(
+            allowed_origins("https://docs.fideslayer.com/docs-index.json", None,).unwrap(),
+            vec!["https://docs.fideslayer.com".to_owned()]
+        );
+    }
+
+    #[test]
     fn deduplicates_configured_origins_after_trimming_and_normalizing_root_paths() {
         assert_eq!(
             allowed_origins(
