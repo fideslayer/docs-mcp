@@ -35,6 +35,13 @@ test("splits query terms across repeated whitespace", () => {
   assert.equal(results[0].slug, "quickstart");
 });
 
+test("matches repeated query terms", () => {
+  const results = searchDocuments([quickstart], "create flow create", 10);
+
+  assert.equal(results.length, 1);
+  assert.equal(results[0].slug, "quickstart");
+});
+
 test("returns no documents for a blank query", () => {
   for (const query of ["", " \t\n"]) {
     assert.deepEqual(searchDocuments([quickstart], query, 10), []);
