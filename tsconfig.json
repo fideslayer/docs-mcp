@@ -6,8 +6,8 @@
     "strict": true,
     "lib": ["ES2022", "WebWorker"],
     "noEmit": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true
   },
-  "include": ["worker/**/*.ts", "worker-configuration.d.ts"],
-  "exclude": ["worker/**/*.test.ts"]
+  "include": ["worker/**/*.ts", "worker-configuration.d.ts"]
 }
