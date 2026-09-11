@@ -556,6 +556,19 @@ mod tests {
     }
 
     #[test]
+    fn validation_accepts_canonical_document_urls_with_valid_percent_escapes() {
+        for url in [
+            "https://docs.fideslayer.com/quickstart/%20",
+            "https://docs.fideslayer.com/quickstart/?redirect=%2Fflows",
+            "https://docs.fideslayer.com/quickstart/#section%20one",
+        ] {
+            let mut value = index();
+            value.documents[0].url = url.into();
+            assert!(value.validate().is_ok(), "expected valid URL {url}");
+        }
+    }
+
+    #[test]
     fn validation_rejects_published_document_urls_that_require_normalization() {
         for url in [
             "HTTPS://docs.fideslayer.com/quickstart/",
