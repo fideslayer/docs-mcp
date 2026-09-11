@@ -28,6 +28,13 @@ test("requires all terms to match and returns matching documents", () => {
   assert.deepEqual(searchDocuments([quickstart], "missing", 10), []);
 });
 
+test("splits query terms across repeated whitespace", () => {
+  const results = searchDocuments([quickstart], "create\t  flow\n", 10);
+
+  assert.equal(results.length, 1);
+  assert.equal(results[0].slug, "quickstart");
+});
+
 test("returns no documents for a blank query", () => {
   for (const query of ["", " \t\n"]) {
     assert.deepEqual(searchDocuments([quickstart], query, 10), []);
