@@ -264,6 +264,16 @@ mod tests {
     }
 
     #[test]
+    fn search_matches_when_a_query_term_is_repeated() {
+        let value = index();
+
+        let matches = value.search("create flow create", 10, Some("en"));
+
+        assert_eq!(matches.len(), 1);
+        assert_eq!(matches[0].slug, "quickstart");
+    }
+
+    #[test]
     fn search_is_case_insensitive() {
         let value = index();
 
