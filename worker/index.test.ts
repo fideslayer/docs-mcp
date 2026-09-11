@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import worker from "./index.ts";
+
+test("returns the documented health contract without loading the docs index", async () => {
+  const tracked: Array<Promise<unknown>> = [];
+  const context = {
+    passThroughOnException() {},
+    waitUntil(promise: Promise<unknown>) {
+      tracked.push(promise);
+    },
+  } as ExecutionContext;
+
+  const response = await worker.fetch(new Request("https://docs.fideslayer.com/health"), {}, context);
+
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-type"), "application/json; charset=utf-8");
+  assert.deepEqual(await response.json(), {
+    endpoint: "/mcp",
+    service: "fideslayer-docs-mcp",
+    status: "ok",
+  });
+  assert.deepEqual(tracked, []);
+});

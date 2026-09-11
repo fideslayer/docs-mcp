@@ -2,9 +2,9 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 
-import { validateIndex, type DocsIndex, type Document } from "./index-validation";
-import { refreshSeconds } from "./refresh";
-import { searchDocuments } from "./search";
+import { validateIndex, type DocsIndex, type Document } from "./index-validation.ts";
+import { refreshSeconds } from "./refresh.ts";
+import { searchDocuments } from "./search.ts";
 
 interface Env {
   MCP_ANALYTICS?: AnalyticsEngineDataset;
