@@ -263,6 +263,44 @@ async fn serves_stale_cache_when_refresh_cannot_connect() {
 }
 
 #[tokio::test]
+async fn reuses_a_reset_stale_cache_without_another_request_after_a_refresh_failure() {
+    let server = MockServer::start().await;
+    let payload = valid_index_payload();
+    Mock::given(method("GET"))
+        .and(path("/docs-index.json"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(payload))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let state = AppState::new(
+        Config {
+            bind: "127.0.0.1:8090".parse().unwrap(),
+            docs_index_url: format!("{}/docs-index.json", server.uri()),
+            allowed_origins: vec![server.uri()],
+            refresh_interval: Duration::from_millis(100),
+        },
+        Client::new(),
+    );
+
+    state.ensure_fresh().await.unwrap();
+    tokio::time::sleep(Duration::from_millis(110)).await;
+    server.reset().await;
+    Mock::given(method("GET"))
+        .and(path("/docs-index.json"))
+        .respond_with(ResponseTemplate::new(503))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let stale = state.ensure_fresh().await.unwrap();
+    assert_eq!(stale.documents[0].slug, "quickstart");
+
+    let reused = state.ensure_fresh().await.unwrap();
+    assert_eq!(reused.documents[0].slug, "quickstart");
+    server.verify().await;
+}
+
+#[tokio::test]
 async fn returns_validation_error_when_initial_index_has_an_empty_slug() {
     let server = MockServer::start().await;
     let payload = serde_json::json!({
