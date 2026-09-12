@@ -72,7 +72,10 @@ fn refresh_interval(value: String) -> Result<Duration, ConfigError> {
 }
 
 fn docs_index_url(value: String) -> Result<String, ConfigError> {
-    if !value.starts_with("https://") {
+    let is_https = value
+        .split_once("://")
+        .is_some_and(|(scheme, _)| scheme.eq_ignore_ascii_case("https"));
+    if !is_https {
         return Err(ConfigError::Invalid(
             "DOCS_INDEX_URL",
             "must use https".into(),
@@ -236,6 +239,21 @@ mod tests {
             docs_index_url("https://docs.fideslayer.com/docs-index.json#preview".to_owned()),
             Err(ConfigError::Invalid("DOCS_INDEX_URL", _))
         ));
+    }
+
+    #[test]
+    fn accepts_case_varied_https_scheme_and_canonicalizes_origin() {
+        for value in [
+            "HTTPS://docs.fideslayer.com/docs-index.json",
+            "Https://docs.fideslayer.com/docs-index.json",
+            "hTTpS://docs.fideslayer.com/docs-index.json",
+        ] {
+            let accepted = docs_index_url(value.to_owned()).expect("case-varied https accepted");
+            assert_eq!(accepted, value);
+
+            let origins = allowed_origins(&accepted, None).expect("origins resolved");
+            assert_eq!(origins, vec!["https://docs.fideslayer.com".to_owned()]);
+        }
     }
 
     #[test]
