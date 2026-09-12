@@ -89,6 +89,10 @@ test("a zero limit returns no documents", () => {
   assert.deepEqual(searchDocuments([quickstart], "flow", 0), []);
 });
 
+test("a negative limit returns no documents", () => {
+  assert.deepEqual(searchDocuments([quickstart, flows], "flow", -1), []);
+});
+
 test("returns only the fields Worker tools expose", () => {
   const results = searchDocuments([quickstart], "flow", 10);
 
