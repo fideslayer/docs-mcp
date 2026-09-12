@@ -162,6 +162,7 @@ mod tests {
         assert_eq!(search_limit(Some(0)), 1);
         assert_eq!(search_limit(Some(20)), 20);
         assert_eq!(search_limit(Some(21)), 20);
+        assert_eq!(search_limit(Some(u8::MAX)), 20);
     }
 
     #[test]
