@@ -83,3 +83,31 @@ test("returns the documented health contract even when analytics writeDataPoint 
   });
   assert.deepEqual(tracked, []);
 });
+
+test("returns the documented health contract when analytics writeDataPoint rejects asynchronously", async () => {
+  const tracked: Array<Promise<unknown>> = [];
+  const context = {
+    passThroughOnException() {},
+    waitUntil(promise: Promise<unknown>) {
+      tracked.push(promise);
+    },
+  } as ExecutionContext;
+  const env = {
+    MCP_ANALYTICS: {
+      writeDataPoint() {
+        return Promise.reject(new Error("analytics engine unavailable"));
+      },
+    },
+  };
+
+  const response = await worker.fetch(new Request("https://docs.fideslayer.com/health"), env, context);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    endpoint: "/mcp",
+    service: "fideslayer-docs-mcp",
+    status: "ok",
+  });
+  assert.equal(tracked.length, 1);
+  await assert.doesNotReject(tracked[0]);
+});
