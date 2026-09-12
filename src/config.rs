@@ -136,7 +136,11 @@ fn origin(variable: &'static str, value: &str, allow_path: bool) -> Result<Strin
             "entries must be origins without a path or query".into(),
         ));
     }
-    Ok(format!("{scheme}://{authority}"))
+    let host = authority.host().to_ascii_lowercase();
+    match authority.port() {
+        Some(port) => Ok(format!("{scheme}://{host}:{port}")),
+        None => Ok(format!("{scheme}://{host}")),
+    }
 }
 
 #[cfg(test)]
@@ -248,6 +252,21 @@ mod tests {
             allowed_origins(
                 "https://docs.fideslayer.com/docs-index.json",
                 Some(" https://app.fideslayer.com/, https://docs.fideslayer.com, https://app.fideslayer.com "),
+            )
+            .unwrap(),
+            vec![
+                "https://docs.fideslayer.com".to_owned(),
+                "https://app.fideslayer.com".to_owned(),
+            ]
+        );
+    }
+
+    #[test]
+    fn deduplicates_configured_origins_that_differ_only_by_host_casing() {
+        assert_eq!(
+            allowed_origins(
+                "https://docs.fideslayer.com/docs-index.json",
+                Some("https://APP.fideslayer.com, https://app.fideslayer.com"),
             )
             .unwrap(),
             vec![
