@@ -16,6 +16,6 @@ export function searchDocuments(documents: Document[], query: string, limit: num
       const haystack = `${document.title} ${document.description} ${document.markdown}`.toLowerCase();
       return terms.every((term) => haystack.includes(term));
     })
-    .slice(0, limit)
+    .slice(0, Math.max(0, limit))
     .map(({ slug, title, description, url }) => ({ slug, title, description, url }));
 }
