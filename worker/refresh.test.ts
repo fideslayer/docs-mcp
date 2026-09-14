@@ -183,7 +183,7 @@ test("rejects absent, non-string, or blank index metadata before caching", () =>
 
 test("rejects blank or non-string document fields used by Worker tools", () => {
   for (const field of ["title", "description", "url", "markdown"] as const) {
-    for (const value of [" \t\n", 42]) {
+    for (const value of [" \t\n", "\u200B", 42]) {
       assert.throws(
         () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, [field]: value }] }),
         /docs index contains an invalid document/,
@@ -267,7 +267,7 @@ test("accepts a document with a nullable optional audience before it is cached",
 });
 
 test("rejects blank or non-string optional document audience", () => {
-  for (const audience of [" \t\n", 42]) {
+  for (const audience of ["", " \t\n", "\u200B", 42]) {
     assert.throws(
       () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, audience }] }),
       /docs index contains an invalid document/,
