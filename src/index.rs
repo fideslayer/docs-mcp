@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use reqwest::Url;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -21,6 +21,7 @@ pub struct Document {
     #[serde(
         default,
         alias = "canonicalSlug",
+        deserialize_with = "deserialize_canonical_slug",
         serialize_with = "serialize_canonical_slug"
     )]
     pub canonical_slug: Option<String>,
@@ -172,6 +173,14 @@ where
     S: serde::Serializer,
 {
     serializer.serialize_str(canonical_slug.as_deref().unwrap_or_default())
+}
+
+fn deserialize_canonical_slug<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    Option::<Option<String>>::deserialize(deserializer)?
+        .ok_or_else(|| D::Error::custom("canonicalSlug must be omitted or a non-null string"))
 }
 
 fn default_locale() -> String {
@@ -669,6 +678,25 @@ mod tests {
             value.validate().unwrap_err(),
             "docs index contains an empty canonical slug"
         );
+    }
+
+    #[test]
+    fn rejects_an_explicitly_null_canonical_slug() {
+        let result = serde_json::from_value::<DocsIndex>(serde_json::json!({
+            "schemaVersion": 1,
+            "generatedAt": "now",
+            "source": "test",
+            "documents": [{
+                "slug": "quickstart",
+                "canonicalSlug": null,
+                "title": "Quickstart",
+                "description": "Start here",
+                "url": "https://docs.fideslayer.com/quickstart/",
+                "markdown": "Create a Flow."
+            }]
+        }));
+
+        assert!(result.is_err());
     }
 
     #[test]
