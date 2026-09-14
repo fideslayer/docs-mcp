@@ -125,7 +125,9 @@ impl DocsIndex {
 }
 
 fn is_non_blank(value: &str) -> bool {
-    !value.trim().is_empty()
+    value
+        .chars()
+        .any(|character| !character.is_whitespace() && character != '\u{200B}')
 }
 
 fn is_safe_document_url(value: &str) -> bool {
@@ -743,5 +745,16 @@ mod tests {
         assert_eq!(value["documents"][0]["canonicalSlug"], "quickstart");
         assert!(value.get("schema_version").is_none());
         assert!(value["documents"][0].get("canonical_slug").is_none());
+    }
+
+    #[test]
+    fn validation_rejects_zero_width_only_canonical_slugs() {
+        let mut value = index();
+        value.documents[0].canonical_slug = Some("\u{200B}".into());
+
+        assert_eq!(
+            value.validate().unwrap_err(),
+            "docs index contains an empty canonical slug"
+        );
     }
 }
