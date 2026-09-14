@@ -241,6 +241,20 @@ test("rejects published document URLs that require URL normalization before cach
   }
 });
 
+test("accepts document URLs with lowercase percent-escape hex digits before caching", () => {
+  for (const url of [
+    "https://docs.fideslayer.com/quickstart/%7e",
+    "https://docs.fideslayer.com/quickstart/%2f",
+    "https://docs.fideslayer.com/quickstart/?redirect=%2f",
+    "https://docs.fideslayer.com/quickstart/#section%7eone",
+  ]) {
+    assert.equal(
+      validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, url }] }).documents[0].url,
+      url,
+    );
+  }
+});
+
 test("accepts a document with a nullable optional audience before it is cached", () => {
   const index = {
     schemaVersion: 1,
