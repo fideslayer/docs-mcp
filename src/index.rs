@@ -228,6 +228,16 @@ mod tests {
     }
 
     #[test]
+    fn search_splits_terms_across_unicode_whitespace() {
+        let value = index();
+
+        let matches = value.search("create\u{2003}flow", 10, Some("en"));
+
+        assert_eq!(matches.len(), 1);
+        assert_eq!(matches[0].slug, "quickstart");
+    }
+
+    #[test]
     fn search_matches_titles_descriptions_and_markdown() {
         let mut value = index();
         value.documents.push(Document {
