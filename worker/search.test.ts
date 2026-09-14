@@ -35,6 +35,13 @@ test("splits query terms across repeated whitespace", () => {
   assert.equal(results[0].slug, "quickstart");
 });
 
+test("splits query terms across Unicode whitespace", () => {
+  const results = searchDocuments([quickstart], "create\u{2003}flow", 10);
+
+  assert.equal(results.length, 1);
+  assert.equal(results[0].slug, "quickstart");
+});
+
 test("matches repeated query terms", () => {
   const results = searchDocuments([quickstart], "create flow create", 10);
 
