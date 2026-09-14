@@ -56,8 +56,9 @@ test("rejects paths that merely start with /mcp without the supported prefix", a
   assert.deepEqual(tracked, []);
 });
 
-test("returns the documented health contract even when analytics writeDataPoint throws synchronously", async () => {
+test("returns the documented health contract even when analytics writeDataPoint throws synchronously", async (t) => {
   const tracked: Array<Promise<unknown>> = [];
+  const error = t.mock.method(console, "error", () => {});
   const context = {
     passThroughOnException() {},
     waitUntil(promise: Promise<unknown>) {
@@ -82,10 +83,14 @@ test("returns the documented health contract even when analytics writeDataPoint 
     status: "ok",
   });
   assert.deepEqual(tracked, []);
+  assert.equal(error.mock.calls.length, 1);
+  assert.equal(error.mock.calls[0].arguments[0], "analytics write failed");
+  assert.ok(error.mock.calls[0].arguments[1] instanceof Error);
 });
 
-test("returns the documented health contract when analytics writeDataPoint rejects asynchronously", async () => {
+test("returns the documented health contract when analytics writeDataPoint rejects asynchronously", async (t) => {
   const tracked: Array<Promise<unknown>> = [];
+  const error = t.mock.method(console, "error", () => {});
   const context = {
     passThroughOnException() {},
     waitUntil(promise: Promise<unknown>) {
@@ -110,4 +115,7 @@ test("returns the documented health contract when analytics writeDataPoint rejec
   });
   assert.equal(tracked.length, 1);
   await assert.doesNotReject(tracked[0]);
+  assert.equal(error.mock.calls.length, 1);
+  assert.equal(error.mock.calls[0].arguments[0], "analytics write failed");
+  assert.ok(error.mock.calls[0].arguments[1] instanceof Error);
 });
