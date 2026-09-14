@@ -14,9 +14,12 @@
     "@modelcontextprotocol/sdk": "^1.30.0",
     "zod": "^4.1.12"
   },
+  "overrides": {
+    "hono": "^4.13.7"
+  },
   "devDependencies": {
     "@types/node": "^26.5.0",
     "typescript": "^5.9.2",
-    "wrangler": "^4.119.0"
+    "wrangler": "^4.131.2"
   }
 }
