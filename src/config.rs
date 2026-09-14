@@ -292,6 +292,21 @@ mod tests {
     }
 
     #[test]
+    fn preserves_a_configured_ipv6_origin() {
+        assert_eq!(
+            allowed_origins(
+                "https://docs.fideslayer.com/docs-index.json",
+                Some("http://[::1]:3000"),
+            )
+            .unwrap(),
+            vec![
+                "https://docs.fideslayer.com".to_owned(),
+                "http://[::1]:3000".to_owned(),
+            ]
+        );
+    }
+
+    #[test]
     fn ignores_blank_configured_origin_entries() {
         assert_eq!(
             allowed_origins(
