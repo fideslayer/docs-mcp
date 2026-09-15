@@ -62,6 +62,20 @@ test("returns no documents for a blank query", () => {
   }
 });
 
+test("matches all query terms when they occur in different searchable fields", () => {
+  const document: Document = {
+    ...quickstart,
+    title: "Create",
+    description: "a",
+    markdown: "Flow",
+  };
+
+  assert.deepEqual(
+    searchDocuments([document], "create flow", 10).map((result) => result.slug),
+    ["quickstart"],
+  );
+});
+
 test("matches titles, descriptions, and markdown", () => {
   const titleMatch: Document = { ...quickstart, slug: "title-match", title: "Title-only phrase", description: "No match", markdown: "No match" };
   const descriptionMatch: Document = { ...quickstart, slug: "description-match", title: "No match", description: "Description-only phrase", markdown: "No match" };
