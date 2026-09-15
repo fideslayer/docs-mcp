@@ -20,6 +20,13 @@ const flows: Document = {
   markdown: "Review Flow runs.",
 };
 
+const localizedQuickstart: Document = {
+  ...quickstart,
+  slug: "inicio-rápido",
+  title: "Inicio rápido",
+  description: "Crea un Flujo",
+};
+
 test("requires all terms to match and returns matching documents", () => {
   const results = searchDocuments([quickstart], "create flow", 10);
 
@@ -77,6 +84,13 @@ test("matches case-insensitively", () => {
 
   assert.equal(results.length, 1);
   assert.equal(results[0].slug, "quickstart");
+});
+
+test("matches Unicode letters case-insensitively", () => {
+  const results = searchDocuments([localizedQuickstart], "INICIO RÁPIDO", 10);
+
+  assert.equal(results.length, 1);
+  assert.equal(results[0].slug, "inicio-rápido");
 });
 
 test("limits matching documents while preserving index order", () => {
