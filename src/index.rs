@@ -21,6 +21,7 @@ pub struct Document {
     #[serde(
         default,
         alias = "canonicalSlug",
+        skip_serializing_if = "Option::is_none",
         deserialize_with = "deserialize_canonical_slug",
         serialize_with = "serialize_canonical_slug"
     )]
@@ -643,7 +644,7 @@ mod tests {
     }
 
     #[test]
-    fn deserializes_legacy_documents_without_canonical_slug() {
+    fn preserves_legacy_canonical_slug_omission_when_serializing() {
         let value: DocsIndex = serde_json::from_value(serde_json::json!({
             "schemaVersion": 1,
             "generatedAt": "now",
@@ -662,11 +663,11 @@ mod tests {
         assert_eq!(value.documents[0].locale, "en");
         assert_eq!(value.documents[0].canonical_slug, None);
         assert!(value.clone().validate().is_ok());
-        assert_eq!(
-            serde_json::to_value(value).expect("legacy docs index should serialize")["documents"]
-                [0]["canonicalSlug"],
-            ""
-        );
+        let serialized = serde_json::to_value(value).expect("legacy docs index should serialize");
+        assert!(serialized["documents"][0].get("canonicalSlug").is_none());
+        let round_trip: DocsIndex =
+            serde_json::from_value(serialized).expect("serialized legacy index should deserialize");
+        assert!(round_trip.validate().is_ok());
     }
 
     #[test]
