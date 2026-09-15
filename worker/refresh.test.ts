@@ -123,6 +123,15 @@ test("rejects blank, non-canonical, or non-string optional document canonical sl
   }
 });
 
+test("rejects Unicode whitespace around optional document canonical slugs before caching", () => {
+  for (const canonicalSlug of ["\u2003quickstart", "quickstart\u2003"]) {
+    assert.throws(
+      () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, canonicalSlug }] }),
+      /docs index contains an invalid document/,
+    );
+  }
+});
+
 test("rejects document slugs with leading or trailing whitespace before caching", () => {
   for (const slug of [" quickstart", "quickstart ", "\tquickstart\n"]) {
     assert.throws(
