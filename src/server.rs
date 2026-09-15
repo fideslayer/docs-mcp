@@ -160,6 +160,7 @@ mod tests {
     fn search_limit_defaults_and_stays_within_the_documented_bounds() {
         assert_eq!(search_limit(None), 10);
         assert_eq!(search_limit(Some(0)), 1);
+        assert_eq!(search_limit(Some(1)), 1);
         assert_eq!(search_limit(Some(20)), 20);
         assert_eq!(search_limit(Some(21)), 20);
         assert_eq!(search_limit(Some(u8::MAX)), 20);
