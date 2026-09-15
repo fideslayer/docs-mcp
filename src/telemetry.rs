@@ -8,6 +8,7 @@ use opentelemetry_sdk::{Resource, trace::SdkTracerProvider};
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
 /// Owns the process-wide provider and flushes pending spans on drop.
+#[must_use = "retain TelemetryGuard for the process lifetime to keep telemetry active"]
 pub struct TelemetryGuard {
     provider: Option<SdkTracerProvider>,
 }
