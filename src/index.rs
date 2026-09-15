@@ -125,9 +125,9 @@ impl DocsIndex {
 }
 
 fn is_non_blank(value: &str) -> bool {
-    value
-        .chars()
-        .any(|character| !character.is_whitespace() && character != '\u{200B}')
+    value.chars().any(|character| {
+        !character.is_whitespace() && !matches!(character, '\u{200B}' | '\u{2060}')
+    })
 }
 
 fn is_safe_document_url(value: &str) -> bool {
@@ -748,13 +748,15 @@ mod tests {
     }
 
     #[test]
-    fn validation_rejects_zero_width_only_canonical_slugs() {
-        let mut value = index();
-        value.documents[0].canonical_slug = Some("\u{200B}".into());
+    fn validation_rejects_invisible_format_only_canonical_slugs() {
+        for canonical_slug in ["\u{200B}", "\u{2060}"] {
+            let mut value = index();
+            value.documents[0].canonical_slug = Some(canonical_slug.into());
 
-        assert_eq!(
-            value.validate().unwrap_err(),
-            "docs index contains an empty canonical slug"
-        );
+            assert_eq!(
+                value.validate().unwrap_err(),
+                "docs index contains an empty canonical slug"
+            );
+        }
     }
 }
