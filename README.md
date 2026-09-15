@@ -73,7 +73,7 @@ POST http://127.0.0.1:8787/mcp
 | Variable | Runtime | Default | Description |
 |---|---|---|---|
 | `DOCS_INDEX_URL` | Worker and Rust binary | `https://docs.fideslayer.com/docs-index.json` | Published docs bundle |
-| `DOCS_REFRESH_SECONDS` | Worker and Rust binary | `300` | Cache refresh interval |
+| `DOCS_REFRESH_SECONDS` | Worker and Rust binary | `300` | Cache refresh interval in whole seconds; accepts values from `1` through `9007199254740` |
 | `MCP_ANALYTICS` | Worker | configured in `wrangler.jsonc` | Analytics Engine binding for operational telemetry |
 | `DOCS_MCP_BIND` | Rust binary | `127.0.0.1:8090` | Local HTTP bind address; the Worker does not read this variable |
 | `DOCS_MCP_ALLOWED_ORIGINS` | Rust binary | unset | Optional comma-separated extra browser origins allowed to call the native MCP endpoint. Each value must be an origin without a path or query; fragments are ignored during origin canonicalization and duplicates are ignored. |
