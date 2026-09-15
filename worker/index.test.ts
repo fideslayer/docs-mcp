@@ -24,6 +24,43 @@ test("returns the documented health contract without loading the docs index", as
   assert.deepEqual(tracked, []);
 });
 
+test("accepts a documented MCP initialization request", async () => {
+  const tracked: Array<Promise<unknown>> = [];
+  const context = {
+    passThroughOnException() {},
+    waitUntil(promise: Promise<unknown>) {
+      tracked.push(promise);
+    },
+  } as ExecutionContext;
+  const response = await worker.fetch(
+    new Request("https://docs.fideslayer.com/mcp", {
+      method: "POST",
+      headers: {
+        accept: "application/json, text/event-stream",
+        "content-type": "application/json",
+        "mcp-protocol-version": "2025-11-25",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "initialize",
+        params: {
+          protocolVersion: "2025-11-25",
+          capabilities: {},
+          clientInfo: { name: "docs-mcp-test", version: "1.0.0" },
+        },
+      }),
+    }),
+    {},
+    context,
+  );
+
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type") ?? "", /^text\/event-stream/);
+  assert.match(await response.text(), /"protocolVersion":"2025-11-25"/);
+  assert.deepEqual(tracked, []);
+});
+
 test("rejects non-MCP paths without loading the docs index", async () => {
   const tracked: Array<Promise<unknown>> = [];
   const context = {
