@@ -21,7 +21,7 @@ function isNonBlankString(value: unknown): value is string {
 }
 
 function isCanonicalSlug(value: unknown): value is string {
-  return isNonBlankString(value) && value === value.trim();
+  return isNonBlankString(value) && value === value.replace(/^[\s\u200B\u2060]+|[\s\u200B\u2060]+$/gu, "");
 }
 
 function isSafeDocumentUrl(value: unknown): value is string {
