@@ -132,6 +132,15 @@ test("rejects Unicode whitespace around optional document canonical slugs before
   }
 });
 
+test("rejects invisible-format characters around optional document canonical slugs before caching", () => {
+  for (const canonicalSlug of ["\u200Bquickstart", "quickstart\u200B", "\u2060quickstart", "quickstart\u2060"]) {
+    assert.throws(
+      () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, canonicalSlug }] }),
+      /docs index contains an invalid document/,
+    );
+  }
+});
+
 test("rejects invisible-format characters around document slugs before caching", () => {
   for (const slug of ["\u200Bquickstart", "quickstart\u200B", "\u2060quickstart", "quickstart\u2060"]) {
     assert.throws(
