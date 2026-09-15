@@ -17,7 +17,7 @@ export interface DocsIndex {
 }
 
 function isNonBlankString(value: unknown): value is string {
-  return typeof value === "string" && Boolean(value.replace(/[\s\u200B]/gu, ""));
+  return typeof value === "string" && Boolean(value.replace(/[\s\u200B\u2060]/gu, ""));
 }
 
 function isCanonicalSlug(value: unknown): value is string {
