@@ -450,6 +450,25 @@ mod tests {
     }
 
     #[test]
+    fn validation_rejects_invisible_only_index_metadata() {
+        for value in ["\u{200B}", "\u{2060}"] {
+            let mut generated_at = index();
+            generated_at.generated_at = value.into();
+            assert_eq!(
+                generated_at.validate().unwrap_err(),
+                "docs index has invalid metadata"
+            );
+
+            let mut source = index();
+            source.source = value.into();
+            assert_eq!(
+                source.validate().unwrap_err(),
+                "docs index has invalid metadata"
+            );
+        }
+    }
+
+    #[test]
     fn validation_rejects_blank_document_slugs() {
         for slug in ["", " \t\n"] {
             let mut value = index();
