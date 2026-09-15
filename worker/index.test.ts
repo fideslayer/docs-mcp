@@ -61,6 +61,39 @@ test("accepts a documented MCP initialization request", async () => {
   assert.deepEqual(tracked, []);
 });
 
+test("rejects an out-of-range search limit before loading the docs index", async () => {
+  const tracked: Array<Promise<unknown>> = [];
+  const context = {
+    passThroughOnException() {},
+    waitUntil(promise: Promise<unknown>) {
+      tracked.push(promise);
+    },
+  } as ExecutionContext;
+  const response = await worker.fetch(
+    new Request("https://docs.fideslayer.com/mcp", {
+      method: "POST",
+      headers: {
+        accept: "application/json, text/event-stream",
+        "content-type": "application/json",
+        "mcp-protocol-version": "2025-11-25",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 2,
+        method: "tools/call",
+        params: { name: "search_docs", arguments: { query: "flow", limit: 0 } },
+      }),
+    }),
+    {},
+    context,
+  );
+
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type") ?? "", /^text\/event-stream/);
+  assert.match(await response.text(), /Invalid arguments/);
+  assert.deepEqual(tracked, []);
+});
+
 test("rejects non-MCP paths without loading the docs index", async () => {
   const tracked: Array<Promise<unknown>> = [];
   const context = {
