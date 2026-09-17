@@ -63,7 +63,7 @@ GET  http://127.0.0.1:8787/health
 POST http://127.0.0.1:8787/mcp
 ```
 
-`/mcp` implements the MCP 2026-07-28 Streamable HTTP transport. It is stateless: every request carries its own protocol metadata and the service neither creates nor accepts `Mcp-Session-Id` values. Clients must accept both `application/json` and `text/event-stream` responses, and send the matching `MCP-Protocol-Version` header.
+`/mcp` implements the MCP 2025-11-25 Streamable HTTP transport. It is stateless: every request carries its own protocol metadata and the service neither creates nor accepts `Mcp-Session-Id` values. Clients must accept both `application/json` and `text/event-stream` responses, and send the matching `MCP-Protocol-Version` header.
 
 `DOCS_INDEX_URL` must use an HTTPS endpoint. Rust tests that need a local mock source construct `Config` directly rather than setting this environment variable.
 
