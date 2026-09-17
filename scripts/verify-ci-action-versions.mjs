@@ -31,3 +31,23 @@ test("CI Rust toolchain honors the package MSRV", async () => {
   assert.ok(toolchain, "CI must pin a Rust toolchain");
   assert.equal(toolchain, msrv);
 });
+
+test("CI Worker job runs the complete Worker validation pipeline", async () => {
+  const workflow = await readFile(workflowPath, "utf8");
+  const workerJob = workflow.match(/  worker:\n(?<body>[\s\S]+?)\n  deploy:/)?.groups?.body;
+
+  assert.ok(workerJob, "CI must define a Worker job before deployment.");
+  const steps = [
+    "run: npm ci",
+    "run: npm run typecheck",
+    "run: npm run test:worker-config",
+    "run: npm run test:ci-actions",
+  ];
+  const positions = steps.map((step) => {
+    const position = workerJob.indexOf(step);
+    assert.ok(position !== -1, `Worker CI must run ${step}.`);
+    return position;
+  });
+
+  assert.deepEqual(positions.toSorted((a, b) => a - b), positions);
+});
