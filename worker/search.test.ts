@@ -138,3 +138,12 @@ test("returns only the fields Worker tools expose", () => {
     url: "https://docs.fideslayer.com/quickstart/",
   });
 });
+
+test("preserves documentation URL query strings and fragments in search results", () => {
+  const document: Document = {
+    ...quickstart,
+    url: "https://docs.fideslayer.com/quickstart/?source=mcp#next-steps",
+  };
+
+  assert.equal(searchDocuments([document], "flow", 10)[0].url, document.url);
+});
