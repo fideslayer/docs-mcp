@@ -147,6 +147,38 @@ test("rejects non-MCP paths without loading the docs index", async () => {
   assert.deepEqual(tracked, []);
 });
 
+test("records rejected non-MCP routes in analytics", async () => {
+  const tracked: Array<Promise<unknown>> = [];
+  const points: unknown[] = [];
+  const context = {
+    passThroughOnException() {},
+    waitUntil(promise: Promise<unknown>) {
+      tracked.push(promise);
+    },
+  } as ExecutionContext;
+  const env = {
+    MCP_ANALYTICS: {
+      writeDataPoint(point: unknown) {
+        points.push(point);
+      },
+    },
+  };
+
+  const response = await worker.fetch(new Request("https://docs.fideslayer.com/unexpected"), env, context);
+
+  assert.equal(response.status, 404);
+  assert.equal(await response.text(), "Not found");
+  assert.equal(tracked.length, 1);
+  await assert.doesNotReject(tracked[0]);
+  assert.deepEqual(points, [
+    {
+      blobs: ["fideslayer-docs-mcp", "not_found", ""],
+      doubles: [0, 0],
+      indexes: ["http:other"],
+    },
+  ]);
+});
+
 test("rejects paths that merely start with /mcp without the supported prefix", async () => {
   const tracked: Array<Promise<unknown>> = [];
   const context = {
