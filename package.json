@@ -6,8 +6,9 @@
     "deploy": "wrangler deploy",
     "dev": "wrangler dev",
     "typecheck": "wrangler types && tsc --noEmit",
-    "test": "npm run typecheck && npm run test:worker-config && npm run test:ci-actions",
+    "test": "npm run typecheck && npm run test:worker-config && npm run test:ci-actions && npm run test:pre-push-hook",
     "test:ci-actions": "node --test scripts/verify-ci-action-versions.mjs",
+    "test:pre-push-hook": "node --test scripts/verify-pre-push-hook.mjs",
     "test:worker-config": "node --experimental-strip-types --test worker/index.test.ts worker/refresh.test.ts worker/search.test.ts"
   },
   "dependencies": {
