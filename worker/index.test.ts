@@ -24,6 +24,42 @@ test("returns the documented health contract without loading the docs index", as
   assert.deepEqual(tracked, []);
 });
 
+test("records the health analytics payload without affecting the health response", async () => {
+  const tracked: Array<Promise<unknown>> = [];
+  const points: unknown[] = [];
+  const context = {
+    passThroughOnException() {},
+    waitUntil(promise: Promise<unknown>) {
+      tracked.push(promise);
+    },
+  } as ExecutionContext;
+  const env = {
+    MCP_ANALYTICS: {
+      writeDataPoint(point: unknown) {
+        points.push(point);
+      },
+    },
+  };
+
+  const response = await worker.fetch(new Request("https://docs.fideslayer.com/health"), env, context);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    endpoint: "/mcp",
+    service: "fideslayer-docs-mcp",
+    status: "ok",
+  });
+  assert.equal(tracked.length, 1);
+  await assert.doesNotReject(tracked[0]);
+  assert.deepEqual(points, [
+    {
+      blobs: ["fideslayer-docs-mcp", "ok", ""],
+      doubles: [0, 0],
+      indexes: ["http:health"],
+    },
+  ]);
+});
+
 test("accepts a documented MCP initialization request", async () => {
   const tracked: Array<Promise<unknown>> = [];
   const context = {
