@@ -57,7 +57,7 @@ async function loadIndex(env: Env, waitUntil: WaitUntil): Promise<DocsIndex> {
   const cached = await cache.match(key);
   if (cached) {
     const fetchedAt = Number(cached.headers.get("x-docs-fetched-at") ?? 0);
-    if (Date.now() - fetchedAt < refreshInterval * 1000) {
+    if (Number.isFinite(fetchedAt) && Date.now() - fetchedAt < refreshInterval * 1000) {
       track(env, waitUntil, "docs_index", "cache_hit");
       return validateIndex(await cached.json());
     }
