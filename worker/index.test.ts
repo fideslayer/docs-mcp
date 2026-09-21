@@ -57,6 +57,7 @@ test("accepts a documented MCP initialization request", async () => {
 
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/event-stream/);
+  assert.equal(response.headers.get("mcp-session-id"), null);
   assert.match(await response.text(), /"protocolVersion":"2025-11-25"/);
   assert.deepEqual(tracked, []);
 });
