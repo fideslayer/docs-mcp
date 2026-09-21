@@ -1,6 +1,9 @@
 //! Vendor-neutral OpenTelemetry setup for this service.
 
-use std::{ffi::OsString, time::Duration};
+use std::{
+    ffi::{OsStr, OsString},
+    time::Duration,
+};
 
 use opentelemetry::{global, trace::TracerProvider as _};
 use opentelemetry_otlp::{Protocol, WithExportConfig};
@@ -70,7 +73,17 @@ fn otlp_enabled_with(lookup: impl Fn(&str) -> Option<OsString>) -> bool {
         "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT",
     ]
     .iter()
-    .any(|key| lookup(key).is_some_and(|value| !value.to_string_lossy().trim().is_empty()))
+    .any(|key| lookup(key).is_some_and(|value| endpoint_is_configured(&value)))
+}
+
+fn endpoint_is_configured(value: &OsStr) -> bool {
+    value.to_string_lossy().chars().any(|character| {
+        !character.is_whitespace()
+            && !matches!(
+                character,
+                '\u{200B}' | '\u{200C}' | '\u{200D}' | '\u{2060}' | '\u{FEFF}'
+            )
+    })
 }
 
 #[cfg(test)]
@@ -94,6 +107,13 @@ mod tests {
         assert!(!otlp_enabled_with(|_| None));
         assert!(!otlp_enabled_with(|_| Some("".into())));
         assert!(!otlp_enabled_with(|_| Some(" \t\n".into())));
+    }
+
+    #[test]
+    fn disables_otlp_when_endpoint_variables_are_invisible_only() {
+        assert!(!otlp_enabled_with(|_| Some(
+            "\u{200B}\u{200C}\u{200D}\u{2060}\u{FEFF}".into()
+        )));
     }
 
     #[test]
