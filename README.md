@@ -79,6 +79,19 @@ The native Rust server requires `DOCS_INDEX_URL` to use an HTTPS endpoint. The W
 
 The Worker uses only its Worker-specific bindings and `DOCS_INDEX_*` variables. The Rust binary derives the documentation site's browser origin automatically and accepts `DOCS_MCP_ALLOWED_ORIGINS` only when local development needs additional browsers to call its MCP endpoint; it does not change the docs index source.
 
+## Observability
+
+The native Rust server emits structured logs; set `RUST_LOG` to select its log
+filter (the default is `info`). Optional vendor-neutral tracing is enabled only
+when either standard OTLP endpoint variable is non-blank:
+
+- `OTEL_EXPORTER_OTLP_ENDPOINT`
+- `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`
+
+When tracing is enabled, spans are exported over OTLP/HTTP with a five-second
+exporter timeout. Leaving both variables unset or blank keeps trace export
+disabled while structured logs remain available.
+
 ## Deployment
 
 The production service is a TypeScript Cloudflare Worker; it does not use a Docker image or container runtime. See `DEPLOYMENT.md` for the hostname and routing contract.
