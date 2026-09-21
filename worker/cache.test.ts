@@ -54,28 +54,32 @@ function searchRequest(): Request {
   });
 }
 
-test("refreshes a cached index whose timestamp is not finite", async (t) => {
+test("refreshes a cached index whose timestamp is invalid", async (t) => {
   const cachesBeforeTest = globalThis.caches;
-  const cache = {
-    async match() {
-      return new Response(JSON.stringify(staleIndex), {
-        headers: { "x-docs-fetched-at": "Infinity" },
+  for (const timestamp of ["Infinity", "not-a-number"]) {
+    await t.test(timestamp, async () => {
+      const cache = {
+        async match() {
+          return new Response(JSON.stringify(staleIndex), {
+            headers: { "x-docs-fetched-at": timestamp },
+          });
+        },
+        async put() {},
+      };
+      Object.defineProperty(globalThis, "caches", {
+        configurable: true,
+        value: { default: cache },
       });
-    },
-    async put() {},
-  };
-  Object.defineProperty(globalThis, "caches", {
-    configurable: true,
-    value: { default: cache },
-  });
+
+      const fetch = t.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify(freshIndex)));
+
+      const response = await worker.fetch(searchRequest(), {}, context());
+      const body = await response.text();
+
+      assert.equal(response.status, 200);
+      assert.equal(fetch.mock.calls.length, 1, body);
+      assert.match(body, /Fresh document/);
+    });
+  }
   t.after(() => Object.defineProperty(globalThis, "caches", { configurable: true, value: cachesBeforeTest }));
-
-  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify(freshIndex)));
-
-  const response = await worker.fetch(searchRequest(), {}, context());
-  const body = await response.text();
-
-  assert.equal(response.status, 200);
-  assert.equal(fetch.mock.calls.length, 1, body);
-  assert.match(body, /Fresh document/);
 });
