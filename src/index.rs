@@ -306,6 +306,26 @@ mod tests {
     }
 
     #[test]
+    fn search_is_case_insensitive_for_unicode_letters() {
+        let mut value = index();
+        value.documents.push(Document {
+            slug: "demarrage".into(),
+            locale: "fr".into(),
+            canonical_slug: Some("quickstart".into()),
+            title: "Démarrage rapide".into(),
+            description: "Créer un Flow".into(),
+            audience: None,
+            url: "https://docs.fideslayer.com/fr/demarrage/".into(),
+            markdown: "Créer un Flow et démarrer un Run.".into(),
+        });
+
+        let matches = value.search("DÉMARRAGE", 10, Some("fr"));
+
+        assert_eq!(matches.len(), 1);
+        assert_eq!(matches[0].slug, "demarrage");
+    }
+
+    #[test]
     fn gets_documents_by_exact_slug() {
         let value = index();
 
