@@ -4,6 +4,12 @@ import test from "node:test";
 
 const hookPath = new URL("../.githooks/pre-push", import.meta.url);
 
+test("pre-push hook fails immediately when a validation command fails", async () => {
+  const hook = await readFile(hookPath, "utf8");
+
+  assert.match(hook, /^#!\/usr\/bin\/env sh\nset -eu\n/);
+});
+
 test("pre-push hook runs both the Rust and Worker validation pipelines in order", async () => {
   const hook = await readFile(hookPath, "utf8");
 
