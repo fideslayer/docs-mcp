@@ -65,6 +65,8 @@ POST http://127.0.0.1:8787/mcp
 
 `/mcp` implements the MCP 2025-11-25 Streamable HTTP transport. It is stateless: every request carries its own protocol metadata and the service neither creates, persists, nor emits `Mcp-Session-Id` values. Incoming `Mcp-Session-Id` headers are ignored. Clients must accept both `application/json` and `text/event-stream` responses, and send the matching `MCP-Protocol-Version` header.
 
+The native Rust server supports only the MCP 2026-07-28 Streamable HTTP protocol version.
+
 The native Rust server requires `DOCS_INDEX_URL` to use an HTTPS endpoint. The Worker does not validate its optional `DOCS_INDEX_URL` binding, so configure that value as an HTTPS endpoint too. Rust tests that need a local mock source construct `Config` directly rather than setting this environment variable.
 
 ## Configuration
