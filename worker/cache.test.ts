@@ -83,3 +83,32 @@ test("refreshes a cached index whose timestamp is invalid", async (t) => {
   }
   t.after(() => Object.defineProperty(globalThis, "caches", { configurable: true, value: cachesBeforeTest }));
 });
+
+test("serves a freshly fetched index when writing it to the cache fails", async (t) => {
+  const cachesBeforeTest = globalThis.caches;
+  const error = t.mock.method(console, "error", () => {});
+  const cache = {
+    async match() {
+      return undefined;
+    },
+    async put() {
+      throw new Error("cache unavailable");
+    },
+  };
+  Object.defineProperty(globalThis, "caches", {
+    configurable: true,
+    value: { default: cache },
+  });
+  t.after(() => Object.defineProperty(globalThis, "caches", { configurable: true, value: cachesBeforeTest }));
+
+  t.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify(freshIndex)));
+
+  const response = await worker.fetch(searchRequest(), {}, context());
+  const body = await response.text();
+
+  assert.equal(response.status, 200);
+  assert.match(body, /Fresh document/);
+  assert.equal(error.mock.calls.length, 1);
+  assert.equal(error.mock.calls[0].arguments[0], "docs index cache write failed");
+  assert.ok(error.mock.calls[0].arguments[1] instanceof Error);
+});
