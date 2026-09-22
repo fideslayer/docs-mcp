@@ -54,7 +54,12 @@ async function loadIndex(env: Env, waitUntil: WaitUntil): Promise<DocsIndex> {
   const refreshInterval = refreshSeconds(env.DOCS_REFRESH_SECONDS);
   const cache = (caches as CacheStorage & { default: Cache }).default;
   const key = indexRequest(url);
-  const cached = await cache.match(key);
+  let cached: Response | undefined;
+  try {
+    cached = await cache.match(key);
+  } catch (error) {
+    console.error("docs index cache lookup failed", error);
+  }
   if (cached) {
     const fetchedAt = Number(cached.headers.get("x-docs-fetched-at") ?? 0);
     if (Number.isFinite(fetchedAt) && Date.now() - fetchedAt < refreshInterval * 1000) {
