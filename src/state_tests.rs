@@ -642,12 +642,7 @@ async fn coalesces_concurrent_initial_refreshes() {
         .respond_with(
             ResponseTemplate::new(200)
                 .set_delay(Duration::from_millis(50))
-                .set_body_json(serde_json::json!({
-                    "schemaVersion": 1,
-                    "generatedAt": "now",
-                    "source": "test",
-                    "documents": []
-                })),
+                .set_body_json(valid_index_payload()),
         )
         .expect(1)
         .mount(&server)
@@ -664,8 +659,8 @@ async fn coalesces_concurrent_initial_refreshes() {
 
     let (first, second) = tokio::join!(state.ensure_fresh(), state.ensure_fresh());
 
-    assert!(first.is_ok());
-    assert!(second.is_ok());
+    assert_eq!(first.unwrap().documents[0].slug, "quickstart");
+    assert_eq!(second.unwrap().documents[0].slug, "quickstart");
     server.verify().await;
 }
 
