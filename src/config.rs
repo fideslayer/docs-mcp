@@ -72,7 +72,10 @@ fn refresh_interval(value: String) -> Result<Duration, ConfigError> {
 }
 
 fn docs_index_url(value: String) -> Result<String, ConfigError> {
-    if !value.starts_with("https://") {
+    if !value
+        .get(.."https://".len())
+        .is_some_and(|scheme| scheme.eq_ignore_ascii_case("https://"))
+    {
         return Err(ConfigError::Invalid(
             "DOCS_INDEX_URL",
             "must use https".into(),
@@ -216,6 +219,11 @@ mod tests {
                 Err(ConfigError::Invalid("DOCS_INDEX_URL", _))
             ));
         }
+    }
+
+    #[test]
+    fn accepts_case_insensitive_https_docs_index_urls() {
+        assert!(docs_index_url("HTTPS://docs.fideslayer.com/docs-index.json".to_owned()).is_ok());
     }
 
     #[test]
