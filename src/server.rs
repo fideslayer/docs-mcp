@@ -141,7 +141,7 @@ mod tests {
 
     use rmcp::ServerHandler;
 
-    use super::{DocsMcp, search_limit};
+    use super::{DocsMcp, failure, search_limit};
     use crate::{config::Config, state::AppState};
 
     #[test]
@@ -164,6 +164,20 @@ mod tests {
         assert_eq!(search_limit(Some(20)), 20);
         assert_eq!(search_limit(Some(21)), 20);
         assert_eq!(search_limit(Some(u8::MAX)), 20);
+    }
+
+    #[test]
+    fn tool_failures_preserve_the_caller_visible_mcp_error_contract() {
+        let result = serde_json::to_value(failure("documentation slug not found: missing"))
+            .expect("tool result should serialize");
+
+        assert_eq!(result["resultType"], "complete");
+        assert_eq!(result["isError"], true);
+        assert_eq!(result["content"][0]["type"], "text");
+        assert_eq!(
+            result["content"][0]["text"],
+            "documentation slug not found: missing"
+        );
     }
 
     #[test]
