@@ -55,16 +55,22 @@ async function loadIndex(env: Env, waitUntil: WaitUntil): Promise<DocsIndex> {
   const cache = (caches as CacheStorage & { default: Cache }).default;
   const key = indexRequest(url);
   let cached: Response | undefined;
+  let cachedIndex: DocsIndex | undefined;
   try {
     cached = await cache.match(key);
   } catch (error) {
     console.error("docs index cache lookup failed", error);
   }
   if (cached) {
+    try {
+      cachedIndex = validateIndex(await cached.clone().json());
+    } catch (error) {
+      console.error("docs index cached value is invalid", error);
+    }
     const fetchedAt = Number(cached.headers.get("x-docs-fetched-at") ?? 0);
-    if (Number.isFinite(fetchedAt) && Date.now() - fetchedAt < refreshInterval * 1000) {
+    if (cachedIndex && Number.isFinite(fetchedAt) && Date.now() - fetchedAt < refreshInterval * 1000) {
       track(env, waitUntil, "docs_index", "cache_hit");
-      return validateIndex(await cached.json());
+      return cachedIndex;
     }
   }
 
@@ -86,9 +92,9 @@ async function loadIndex(env: Env, waitUntil: WaitUntil): Promise<DocsIndex> {
     track(env, waitUntil, "docs_index", "refresh", 0, index.documents.length);
     return index;
   } catch (error) {
-    if (cached) {
+    if (cachedIndex) {
       track(env, waitUntil, "docs_index", "stale_cache");
-      return validateIndex(await cached.json());
+      return cachedIndex;
     }
     track(env, waitUntil, "docs_index", "error");
     throw error;
