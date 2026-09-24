@@ -347,6 +347,19 @@ mod tests {
     }
 
     #[test]
+    fn canonicalizes_docs_index_host_casing_in_the_derived_origin() {
+        assert_eq!(
+            origin(
+                "DOCS_INDEX_URL",
+                "https://DOCS.FIDESLAYER.COM/docs-index.json",
+                true
+            )
+            .unwrap(),
+            "https://docs.fideslayer.com"
+        );
+    }
+
+    #[test]
     fn rejects_configured_origins_with_paths() {
         assert!(
             origin(
