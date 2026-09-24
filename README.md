@@ -51,6 +51,7 @@ cargo install cargo-nextest --locked
 cargo fmt --all -- --check
 cargo nextest run --locked
 cargo clippy --locked --all-targets --all-features -- -D warnings
+RUSTDOCFLAGS='-D warnings' cargo doc --locked --no-deps --document-private-items
 cargo run
 ```
 

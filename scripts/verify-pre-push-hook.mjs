@@ -21,6 +21,7 @@ test("pre-push hook runs both the Rust and Worker validation pipelines in order"
     "cargo fmt --all -- --check",
     "cargo nextest run --locked",
     "cargo clippy --locked --all-targets --all-features -- -D warnings",
+    "RUSTDOCFLAGS='-D warnings' cargo doc --locked --no-deps --document-private-items",
     "npm test",
   ];
   const positions = steps.map((step) => {
@@ -65,6 +66,7 @@ test("pre-push hook runs validation from the repository root when invoked from a
     });
 
     assert.deepEqual(readFileSync(commandLog, "utf8").trim().split("\n"), [
+      `cargo:${resolvedRepo}`,
       `cargo:${resolvedRepo}`,
       `cargo:${resolvedRepo}`,
       `cargo:${resolvedRepo}`,
