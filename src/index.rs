@@ -49,21 +49,21 @@ impl DocsIndex {
             if !is_non_blank(&document.slug) {
                 return Err("docs index contains an empty slug".into());
             }
-            if document.slug != document.slug.trim() {
+            if !is_canonical(&document.slug) {
                 return Err("docs index contains a non-canonical slug".into());
             }
             if let Some(canonical_slug) = &document.canonical_slug {
                 if !is_non_blank(canonical_slug) {
                     return Err("docs index contains an empty canonical slug".into());
                 }
-                if canonical_slug != canonical_slug.trim() {
+                if !is_canonical(canonical_slug) {
                     return Err("docs index contains a non-canonical canonical slug".into());
                 }
             }
             if !is_non_blank(&document.locale) {
                 return Err("docs index contains an empty locale".into());
             }
-            if document.locale != document.locale.trim() {
+            if !is_canonical(&document.locale) {
                 return Err("docs index contains a non-canonical locale".into());
             }
             if [
@@ -136,6 +136,13 @@ fn is_non_blank(value: &str) -> bool {
     value.chars().any(|character| {
         !character.is_whitespace() && !matches!(character, '\u{200B}' | '\u{2060}')
     })
+}
+
+fn is_canonical(value: &str) -> bool {
+    value
+        == value.trim_matches(|character: char| {
+            character.is_whitespace() || matches!(character, '\u{200B}' | '\u{2060}')
+        })
 }
 
 fn is_safe_document_url(value: &str) -> bool {
@@ -557,6 +564,37 @@ mod tests {
             assert_eq!(
                 value.validate().unwrap_err(),
                 "docs index contains a non-canonical document audience"
+            );
+        }
+    }
+
+    #[test]
+    fn validation_rejects_canonical_fields_with_leading_or_trailing_invisible_format_characters() {
+        for value in [
+            "\u{200B}quickstart",
+            "quickstart\u{200B}",
+            "\u{2060}quickstart",
+            "quickstart\u{2060}",
+        ] {
+            let mut slug = index();
+            slug.documents[0].slug = value.into();
+            assert_eq!(
+                slug.validate().unwrap_err(),
+                "docs index contains a non-canonical slug"
+            );
+
+            let mut canonical_slug = index();
+            canonical_slug.documents[0].canonical_slug = Some(value.into());
+            assert_eq!(
+                canonical_slug.validate().unwrap_err(),
+                "docs index contains a non-canonical canonical slug"
+            );
+
+            let mut locale = index();
+            locale.documents[0].locale = value.into();
+            assert_eq!(
+                locale.validate().unwrap_err(),
+                "docs index contains a non-canonical locale"
             );
         }
     }
