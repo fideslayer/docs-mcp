@@ -111,3 +111,33 @@ test("serves a fresh docs index when the cache lookup fails", async (t) => {
   assert.equal(error.mock.calls[0].arguments[0], "docs index cache lookup failed");
   assert.ok(error.mock.calls[0].arguments[1] instanceof Error);
 });
+
+test("refreshes a fresh cached index when its body is malformed", async (t) => {
+  const cachesBeforeTest = globalThis.caches;
+  const cache = {
+    async match() {
+      return new Response("{", {
+        headers: { "x-docs-fetched-at": String(Date.now()) },
+      });
+    },
+    async put() {},
+  };
+  Object.defineProperty(globalThis, "caches", {
+    configurable: true,
+    value: { default: cache },
+  });
+  t.after(() => Object.defineProperty(globalThis, "caches", { configurable: true, value: cachesBeforeTest }));
+
+  const error = t.mock.method(console, "error", () => {});
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify(freshIndex)));
+
+  const response = await worker.fetch(searchRequest(), {}, context());
+  const body = await response.text();
+
+  assert.equal(response.status, 200);
+  assert.equal(fetch.mock.calls.length, 1, body);
+  assert.match(body, /Fresh document/);
+  assert.equal(error.mock.calls.length, 1);
+  assert.equal(error.mock.calls[0].arguments[0], "docs index cached value is invalid");
+  assert.ok(error.mock.calls[0].arguments[1] instanceof Error);
+});
