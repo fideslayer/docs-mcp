@@ -47,6 +47,10 @@ jobs:
         run: npm run test:worker-config
       - name: Check CI action versions
         run: npm run test:ci-actions
+      - name: Verify pre-push hook contract
+        run: npm run test:pre-push-hook
+      - name: Verify hook installer script
+        run: npm run test:install-hooks
 
   deploy:
     needs: [test, worker]
