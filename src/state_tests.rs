@@ -531,6 +531,35 @@ async fn reuses_a_fresh_cached_index_without_another_request() {
 }
 
 #[tokio::test]
+async fn returns_an_independent_copy_of_the_fresh_cached_index() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/docs-index.json"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(valid_index_payload()))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let state = AppState::new(
+        Config {
+            bind: "127.0.0.1:8090".parse().unwrap(),
+            docs_index_url: format!("{}/docs-index.json", server.uri()),
+            allowed_origins: vec![server.uri()],
+            refresh_interval: Duration::from_secs(300),
+        },
+        Client::new(),
+    );
+
+    let mut first = state.ensure_fresh().await.unwrap();
+    first.documents[0].title = "Changed by a caller".into();
+
+    assert_eq!(
+        state.ensure_fresh().await.unwrap().documents[0].title,
+        "Quickstart"
+    );
+    server.verify().await;
+}
+
+#[tokio::test]
 async fn replaces_an_expired_cached_index_and_reuses_the_refresh_result() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
