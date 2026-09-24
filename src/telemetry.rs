@@ -117,6 +117,13 @@ mod tests {
     }
 
     #[test]
+    fn disables_otlp_when_endpoint_variables_mix_whitespace_and_invisible_characters() {
+        assert!(!otlp_enabled_with(|_| Some(
+            " \t\n\u{200B}\u{200C}\u{200D}\u{2060}\u{FEFF}\r".into()
+        )));
+    }
+
+    #[test]
     fn enables_otlp_when_traces_endpoint_follows_a_blank_general_endpoint() {
         assert!(otlp_enabled_with(|key| match key {
             "OTEL_EXPORTER_OTLP_ENDPOINT" => Some(" \t\n".into()),
