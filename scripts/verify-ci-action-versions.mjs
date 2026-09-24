@@ -42,6 +42,8 @@ test("CI Worker job runs the complete Worker validation pipeline", async () => {
     "run: npm run typecheck",
     "run: npm run test:worker-config",
     "run: npm run test:ci-actions",
+    "run: npm run test:pre-push-hook",
+    "run: npm run test:install-hooks",
   ];
   const positions = steps.map((step) => {
     const position = workerJob.indexOf(step);
