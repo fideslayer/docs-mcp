@@ -1,18 +1,20 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
 const scriptPath = new URL("./install-hooks.sh", import.meta.url).pathname;
 
-test("install-hooks.sh points core.hooksPath at the tracked .githooks directory", () => {
+test("install-hooks.sh points core.hooksPath at the tracked .githooks directory from a nested directory", () => {
   const repo = mkdtempSync(join(tmpdir(), "docs-mcp-install-hooks-"));
+  const nestedDirectory = join(repo, "nested", "directory");
   try {
     execFileSync("git", ["init", "--quiet"], { cwd: repo });
+    mkdirSync(nestedDirectory, { recursive: true });
 
-    const output = execFileSync("sh", [scriptPath], { cwd: repo, encoding: "utf8" });
+    const output = execFileSync("sh", [scriptPath], { cwd: nestedDirectory, encoding: "utf8" });
 
     assert.equal(output.trim(), "Configured Git hooks from .githooks.");
     const hooksPath = execFileSync("git", ["config", "core.hooksPath"], {
