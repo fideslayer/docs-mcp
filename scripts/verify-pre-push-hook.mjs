@@ -38,9 +38,15 @@ test("pre-push hook runs validation from the repository root when invoked from a
   const binDirectory = join(repo, "bin");
   const commandLog = join(repo, "commands.log");
   const resolvedRepo = realpathSync(repo);
+  const fixtureEnvironment = { ...process.env };
+  for (const variable of execFileSync("git", ["rev-parse", "--local-env-vars"], { encoding: "utf8" })
+    .trim()
+    .split("\n")) {
+    delete fixtureEnvironment[variable];
+  }
   const commandStub = `#!/usr/bin/env sh\nprintf '%s:%s\\n' "${"${0##*/}"}" "$PWD" >> "$PRE_PUSH_COMMAND_LOG"\n`;
   try {
-    execFileSync("git", ["init", "--quiet"], { cwd: repo });
+    execFileSync("git", ["init", "--quiet"], { cwd: repo, env: fixtureEnvironment });
     mkdirSync(nestedDirectory, { recursive: true });
     mkdirSync(binDirectory);
     for (const command of ["cargo", "npm"]) {
@@ -52,8 +58,8 @@ test("pre-push hook runs validation from the repository root when invoked from a
     execFileSync("sh", [hookPath.pathname], {
       cwd: nestedDirectory,
       env: {
-        ...process.env,
-        PATH: `${binDirectory}:${process.env.PATH}`,
+        ...fixtureEnvironment,
+        PATH: `${binDirectory}:${fixtureEnvironment.PATH}`,
         PRE_PUSH_COMMAND_LOG: commandLog,
       },
     });
