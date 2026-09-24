@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 
 const hookPath = new URL("../.githooks/pre-push", import.meta.url);
@@ -26,4 +30,41 @@ test("pre-push hook runs both the Rust and Worker validation pipelines in order"
   });
 
   assert.deepEqual(positions.toSorted((a, b) => a - b), positions);
+});
+
+test("pre-push hook runs validation from the repository root when invoked from a nested directory", () => {
+  const repo = mkdtempSync(join(tmpdir(), "docs-mcp-pre-push-"));
+  const nestedDirectory = join(repo, "nested", "directory");
+  const binDirectory = join(repo, "bin");
+  const commandLog = join(repo, "commands.log");
+  const resolvedRepo = realpathSync(repo);
+  const commandStub = `#!/usr/bin/env sh\nprintf '%s:%s\\n' "${"${0##*/}"}" "$PWD" >> "$PRE_PUSH_COMMAND_LOG"\n`;
+  try {
+    execFileSync("git", ["init", "--quiet"], { cwd: repo });
+    mkdirSync(nestedDirectory, { recursive: true });
+    mkdirSync(binDirectory);
+    for (const command of ["cargo", "npm"]) {
+      const commandPath = join(binDirectory, command);
+      writeFileSync(commandPath, commandStub);
+      chmodSync(commandPath, 0o755);
+    }
+
+    execFileSync("sh", [hookPath.pathname], {
+      cwd: nestedDirectory,
+      env: {
+        ...process.env,
+        PATH: `${binDirectory}:${process.env.PATH}`,
+        PRE_PUSH_COMMAND_LOG: commandLog,
+      },
+    });
+
+    assert.deepEqual(readFileSync(commandLog, "utf8").trim().split("\n"), [
+      `cargo:${resolvedRepo}`,
+      `cargo:${resolvedRepo}`,
+      `cargo:${resolvedRepo}`,
+      `npm:${resolvedRepo}`,
+    ]);
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
 });
