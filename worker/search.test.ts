@@ -139,6 +139,14 @@ test("returns only the fields Worker tools expose", () => {
   });
 });
 
+test("returns result records independently from the cached documents", () => {
+  const results = searchDocuments([quickstart], "flow", 10);
+
+  results[0].title = "Changed by a caller";
+
+  assert.equal(quickstart.title, "Quickstart");
+});
+
 test("preserves documentation URL query strings and fragments in search results", () => {
   const document: Document = {
     ...quickstart,
