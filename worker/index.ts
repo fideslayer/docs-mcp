@@ -68,7 +68,8 @@ async function loadIndex(env: Env, waitUntil: WaitUntil): Promise<DocsIndex> {
       console.error("docs index cached value is invalid", error);
     }
     const fetchedAt = Number(cached.headers.get("x-docs-fetched-at") ?? 0);
-    if (cachedIndex && Number.isFinite(fetchedAt) && Date.now() - fetchedAt < refreshInterval * 1000) {
+    const now = Date.now();
+    if (cachedIndex && Number.isFinite(fetchedAt) && fetchedAt <= now && now - fetchedAt < refreshInterval * 1000) {
       track(env, waitUntil, "docs_index", "cache_hit");
       return cachedIndex;
     }
