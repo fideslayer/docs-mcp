@@ -54,9 +54,9 @@ function searchRequest(): Request {
   });
 }
 
-test("refreshes a cached index whose timestamp is invalid", async (t) => {
+test("refreshes a cached index whose timestamp is unusable", async (t) => {
   const cachesBeforeTest = globalThis.caches;
-  for (const timestamp of ["Infinity", "not-a-number"]) {
+  for (const timestamp of ["Infinity", "not-a-number", String(Date.now() + 301_000)]) {
     await t.test(timestamp, async () => {
       const cache = {
         async match() {
