@@ -48,6 +48,38 @@ async fn returns_fetch_error_when_initial_index_load_fails() {
 }
 
 #[tokio::test]
+async fn recovers_when_the_initial_index_load_becomes_available() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/docs-index.json"))
+        .respond_with(ResponseTemplate::new(503))
+        .mount(&server)
+        .await;
+    let state = AppState::new(
+        Config {
+            bind: "127.0.0.1:8090".parse().unwrap(),
+            docs_index_url: format!("{}/docs-index.json", server.uri()),
+            allowed_origins: vec![server.uri()],
+            refresh_interval: Duration::from_secs(300),
+        },
+        Client::new(),
+    );
+
+    assert!(state.ensure_fresh().await.is_err());
+    server.reset().await;
+    Mock::given(method("GET"))
+        .and(path("/docs-index.json"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(valid_index_payload()))
+        .mount(&server)
+        .await;
+
+    assert_eq!(
+        state.ensure_fresh().await.unwrap().documents[0].slug,
+        "quickstart"
+    );
+}
+
+#[tokio::test]
 async fn returns_decode_error_when_initial_index_load_is_malformed() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
