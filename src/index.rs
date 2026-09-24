@@ -84,6 +84,13 @@ impl DocsIndex {
             {
                 return Err("docs index contains an empty audience".into());
             }
+            if document
+                .audience
+                .as_deref()
+                .is_some_and(|audience| audience != audience.trim())
+            {
+                return Err("docs index contains a non-canonical document audience".into());
+            }
             if !is_safe_document_url(&document.url) {
                 return Err("docs index contains an invalid document URL".into());
             }
@@ -537,6 +544,19 @@ mod tests {
             assert_eq!(
                 value.validate().unwrap_err(),
                 "docs index contains an empty audience"
+            );
+        }
+    }
+
+    #[test]
+    fn validation_rejects_document_audiences_with_leading_or_trailing_whitespace() {
+        for audience in [" internal", "internal ", "\tinternal\n"] {
+            let mut value = index();
+            value.documents[0].audience = Some(audience.into());
+
+            assert_eq!(
+                value.validate().unwrap_err(),
+                "docs index contains a non-canonical document audience"
             );
         }
     }
