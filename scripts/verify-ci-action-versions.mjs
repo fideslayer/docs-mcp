@@ -19,6 +19,12 @@ test("CI uses the documented v7 checkout and Node setup actions", async () => {
   }
 });
 
+test("CI uses the Rust toolchain action", async () => {
+  const workflow = await readFile(workflowPath, "utf8");
+
+  assert.ok(actionVersions(workflow, "dtolnay/rust-toolchain").length > 0);
+});
+
 test("CI Rust toolchain honors the package MSRV", async () => {
   const [cargoToml, workflow] = await Promise.all([
     readFile(cargoTomlPath, "utf8"),
