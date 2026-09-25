@@ -40,7 +40,10 @@ impl DocsMcp {
         Self { state }
     }
 
-    #[tool(description = "Search FidesLayer documentation by terms.")]
+    #[tool(
+        description = "Search FidesLayer documentation by terms.",
+        annotations(read_only_hint = true)
+    )]
     async fn search_docs(
         &self,
         Parameters(input): Parameters<SearchInput>,
@@ -71,7 +74,10 @@ impl DocsMcp {
         ))
     }
 
-    #[tool(description = "Fetch one FidesLayer documentation page by exact slug.")]
+    #[tool(
+        description = "Fetch one FidesLayer documentation page by exact slug.",
+        annotations(read_only_hint = true)
+    )]
     async fn fetch_doc(
         &self,
         Parameters(input): Parameters<FetchInput>,
@@ -90,7 +96,10 @@ impl DocsMcp {
         }
     }
 
-    #[tool(description = "List the available FidesLayer documentation pages.")]
+    #[tool(
+        description = "List the available FidesLayer documentation pages.",
+        annotations(read_only_hint = true)
+    )]
     async fn list_sections(
         &self,
         _: RequestContext<RoleServer>,
@@ -154,6 +163,19 @@ mod tests {
         names.sort();
 
         assert_eq!(names, ["fetch_doc", "list_sections", "search_docs"]);
+    }
+
+    #[test]
+    fn every_docs_tool_is_annotated_read_only() {
+        for tool in DocsMcp::tool_router().list_all() {
+            let read_only = tool.annotations.as_ref().and_then(|a| a.read_only_hint);
+            assert_eq!(
+                read_only,
+                Some(true),
+                "{} must be annotated read-only",
+                tool.name
+            );
+        }
     }
 
     #[test]
