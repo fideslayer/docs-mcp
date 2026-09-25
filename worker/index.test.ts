@@ -98,6 +98,36 @@ test("accepts a documented MCP initialization request", async () => {
   assert.deepEqual(tracked, []);
 });
 
+test("advertises every docs tool as read-only without loading the docs index", async () => {
+  const tracked: Array<Promise<unknown>> = [];
+  const context = {
+    passThroughOnException() {},
+    waitUntil(promise: Promise<unknown>) {
+      tracked.push(promise);
+    },
+  } as ExecutionContext;
+  const response = await worker.fetch(
+    new Request("https://docs.fideslayer.com/mcp", {
+      method: "POST",
+      headers: {
+        accept: "application/json, text/event-stream",
+        "content-type": "application/json",
+        "mcp-protocol-version": "2025-11-25",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+    }),
+    {},
+    context,
+  );
+
+  assert.equal(response.status, 200);
+  const data = (await response.text()).split("\n").find((line) => line.startsWith("data: "));
+  const tools = JSON.parse(data!.slice("data: ".length)).result.tools as Array<{ name: string; annotations?: { readOnlyHint?: boolean } }>;
+  assert.deepEqual(tools.map((tool) => tool.name).sort(), ["fetch_doc", "list_sections", "search_docs"]);
+  for (const tool of tools) assert.equal(tool.annotations?.readOnlyHint, true, `${tool.name} must be annotated read-only`);
+  assert.deepEqual(tracked, []);
+});
+
 test("ignores an incoming MCP session header for the stateless transport", async () => {
   const tracked: Array<Promise<unknown>> = [];
   const context = {
