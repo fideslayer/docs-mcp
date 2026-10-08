@@ -56,6 +56,24 @@ test("matches repeated query terms", () => {
   assert.equal(results[0].slug, "quickstart");
 });
 
+test("matches regular-expression punctuation literally", () => {
+  const document: Document = {
+    ...quickstart,
+    markdown: "Use file.json with C++ and [draft] documents.",
+  };
+  const nonMatch: Document = {
+    ...flows,
+    markdown: "Use fileXjson with C and draft documents.",
+  };
+
+  for (const query of ["file.json", "C++", "[draft]"]) {
+    assert.deepEqual(
+      searchDocuments([nonMatch, document], query, 10).map((result) => result.slug),
+      ["quickstart"],
+    );
+  }
+});
+
 test("returns no documents for a blank query", () => {
   for (const query of ["", " \t\n"]) {
     assert.deepEqual(searchDocuments([quickstart], query, 10), []);
