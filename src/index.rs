@@ -373,6 +373,19 @@ mod tests {
     }
 
     #[test]
+    fn search_requires_an_exact_locale_match() {
+        let value = index();
+
+        assert_eq!(value.search("flow", 10, Some("en")).len(), 1);
+        for locale in ["e", "en-US", "EN", " en ", ""] {
+            assert!(
+                value.search("flow", 10, Some(locale)).is_empty(),
+                "unexpected match for locale {locale:?}"
+            );
+        }
+    }
+
+    #[test]
     fn search_without_a_locale_returns_matches_from_every_locale() {
         let mut value = index();
         value.documents.push(Document {
