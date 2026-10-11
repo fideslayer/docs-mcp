@@ -80,6 +80,12 @@ test("rejects refresh intervals that cannot produce safe cache-header millisecon
   }
 });
 
+test("rejects leading-zero refresh intervals instead of normalizing them", () => {
+  for (const value of ["01", "0300"]) {
+    assert.throws(() => refreshSeconds(value), /invalid DOCS_REFRESH_SECONDS/, value);
+  }
+});
+
 test("rejects unsupported docs index schema versions before caching", () => {
   for (const schemaVersion of [undefined, 0, 2, "1"] as const) {
     assert.throws(
