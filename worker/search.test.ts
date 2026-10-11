@@ -76,6 +76,20 @@ test("matches all query terms when they occur in different searchable fields", (
   );
 });
 
+test("does not join adjacent searchable fields into a single query term", () => {
+  const document: Document = {
+    ...quickstart,
+    title: "alpha",
+    description: "beta",
+    markdown: "gamma",
+  };
+
+  for (const query of ["alphabeta", "betagamma"]) {
+    assert.deepEqual(searchDocuments([document], query, 10), [], query);
+  }
+  assert.equal(searchDocuments([document], "alpha beta gamma", 10).length, 1);
+});
+
 test("matches titles, descriptions, and markdown", () => {
   const titleMatch: Document = { ...quickstart, slug: "title-match", title: "Title-only phrase", description: "No match", markdown: "No match" };
   const descriptionMatch: Document = { ...quickstart, slug: "description-match", title: "No match", description: "Description-only phrase", markdown: "No match" };
