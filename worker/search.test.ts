@@ -147,6 +147,22 @@ test("returns result records independently from the cached documents", () => {
   assert.equal(quickstart.title, "Quickstart");
 });
 
+test("preserves the cached document array across limited searches", () => {
+  const documents = [quickstart, flows];
+  const original = structuredClone(documents);
+
+  assert.deepEqual(
+    searchDocuments(documents, "flow", 1).map((document) => document.slug),
+    ["quickstart"],
+  );
+  assert.deepEqual(documents, original);
+  assert.deepEqual(
+    searchDocuments(documents, "review", 1).map((document) => document.slug),
+    ["flows"],
+  );
+  assert.deepEqual(documents, original);
+});
+
 test("preserves documentation URL query strings and fragments in search results", () => {
   const document: Document = {
     ...quickstart,
