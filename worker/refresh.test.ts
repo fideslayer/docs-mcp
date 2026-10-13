@@ -190,6 +190,23 @@ test("rejects duplicate slugs across localized documents before caching the docs
   );
 });
 
+test("rejects invalid documents at every position before caching", () => {
+  const documents = [validDocument, { ...validDocument, slug: "flows" }, { ...validDocument, slug: "runs" }];
+  const index = { schemaVersion: 1, generatedAt: "now", source: "test", documents };
+
+  assert.equal(validateIndex(index), index);
+  for (const invalidPosition of documents.keys()) {
+    assert.throws(
+      () => validateIndex({
+        ...index,
+        documents: documents.map((document, position) => position === invalidPosition ? { ...document, markdown: "" } : document),
+      }),
+      /docs index contains an invalid document/,
+      `invalid document at position ${invalidPosition} must be rejected`,
+    );
+  }
+});
+
 test("rejects absent or non-array document collections before caching", () => {
   for (const documents of [undefined, {}, "quickstart"] as const) {
     assert.throws(
