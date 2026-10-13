@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 const hookPath = new URL("../.githooks/pre-push", import.meta.url);
 
@@ -55,7 +56,7 @@ test("pre-push hook runs validation from the repository root when invoked from a
       chmodSync(commandPath, 0o755);
     }
 
-    execFileSync("sh", [hookPath.pathname], {
+    execFileSync("sh", [fileURLToPath(hookPath)], {
       cwd: nestedDirectory,
       env: {
         ...fixtureEnvironment,
