@@ -178,6 +178,22 @@ test("rejects duplicate slugs from distinct documents before caching the docs in
   );
 });
 
+test("rejects non-adjacent duplicate slugs before caching the docs index", () => {
+  assert.throws(
+    () => validateIndex({
+      schemaVersion: 1,
+      generatedAt: "now",
+      source: "test",
+      documents: [
+        validDocument,
+        { ...validDocument, slug: "flows" },
+        { ...validDocument, title: "Updated quickstart" },
+      ],
+    }),
+    /docs index contains a duplicate slug: quickstart/,
+  );
+});
+
 test("rejects duplicate slugs across localized documents before caching the docs index", () => {
   assert.throws(
     () => validateIndex({
