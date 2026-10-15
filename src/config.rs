@@ -1,5 +1,6 @@
 use std::{env, net::SocketAddr, time::Duration};
 
+use reqwest::Url;
 use thiserror::Error;
 
 const MAX_REFRESH_SECONDS: u64 = 9_007_199_254_740;
@@ -72,16 +73,15 @@ fn refresh_interval(value: String) -> Result<Duration, ConfigError> {
 }
 
 fn docs_index_url(value: String) -> Result<String, ConfigError> {
-    if !value
-        .get(.."https://".len())
-        .is_some_and(|scheme| scheme.eq_ignore_ascii_case("https://"))
-    {
+    let url = Url::parse(&value)
+        .map_err(|error| ConfigError::Invalid("DOCS_INDEX_URL", error.to_string()))?;
+    if url.scheme() != "https" {
         return Err(ConfigError::Invalid(
             "DOCS_INDEX_URL",
             "must use https".into(),
         ));
     }
-    if value.contains('#') {
+    if url.fragment().is_some() {
         return Err(ConfigError::Invalid(
             "DOCS_INDEX_URL",
             "must not include a fragment".into(),
@@ -112,38 +112,31 @@ fn allowed_origins(
 }
 
 fn origin(variable: &'static str, value: &str, allow_path: bool) -> Result<String, ConfigError> {
-    let uri = value
-        .parse::<http::Uri>()
-        .map_err(|error| ConfigError::Invalid(variable, error.to_string()))?;
-    let scheme = uri
-        .scheme_str()
-        .ok_or_else(|| ConfigError::Invalid(variable, "must include a scheme".into()))?;
-    let authority = uri
-        .authority()
-        .ok_or_else(|| ConfigError::Invalid(variable, "must include an authority".into()))?;
-    if authority.host().is_empty() {
-        return Err(ConfigError::Invalid(
-            variable,
-            "must include a non-empty host".into(),
-        ));
-    }
-    if authority.as_str().contains('@') {
+    let url =
+        Url::parse(value).map_err(|error| ConfigError::Invalid(variable, error.to_string()))?;
+    if !url.username().is_empty() || url.password().is_some() {
         return Err(ConfigError::Invalid(
             variable,
             "must not include user info".into(),
         ));
     }
-    if !allow_path && (uri.path() != "/" || uri.query().is_some()) {
+    if !allow_path && (url.path() != "/" || url.query().is_some()) {
         return Err(ConfigError::Invalid(
             variable,
             "entries must be origins without a path or query".into(),
         ));
     }
-    let host = authority.host().to_ascii_lowercase();
-    match authority.port() {
-        Some(port) => Ok(format!("{scheme}://{host}:{port}")),
-        None => Ok(format!("{scheme}://{host}")),
+    // RFC 6454 serialization: lowercases the scheme and host, converts IDN
+    // hosts to punycode, and drops the scheme's default port, so entries
+    // match the Origin header browsers send.
+    let origin = url.origin();
+    if !origin.is_tuple() {
+        return Err(ConfigError::Invalid(
+            variable,
+            "must be an http or https origin with a host".into(),
+        ));
     }
+    Ok(origin.ascii_serialization())
 }
 
 #[cfg(test)]
@@ -413,6 +406,40 @@ mod tests {
             assert!(
                 origin("DOCS_MCP_ALLOWED_ORIGINS", value, false).is_err(),
                 "expected malformed origin {value} to be rejected"
+            );
+        }
+    }
+
+    #[test]
+    fn drops_the_default_port_from_configured_origins() {
+        assert_eq!(
+            allowed_origins(
+                "https://docs.fideslayer.com:443/docs-index.json",
+                Some("https://app.fideslayer.com:443, http://localhost:80"),
+            )
+            .unwrap(),
+            vec![
+                "https://docs.fideslayer.com".to_owned(),
+                "https://app.fideslayer.com".to_owned(),
+                "http://localhost".to_owned(),
+            ]
+        );
+    }
+
+    #[test]
+    fn serializes_internationalized_hosts_as_punycode() {
+        assert_eq!(
+            origin("DOCS_MCP_ALLOWED_ORIGINS", "https://bücher.example", false).unwrap(),
+            "https://xn--bcher-kva.example"
+        );
+    }
+
+    #[test]
+    fn rejects_origins_without_a_tuple_origin() {
+        for value in ["mailto:docs@fideslayer.com", "file:///etc/passwd"] {
+            assert!(
+                origin("DOCS_MCP_ALLOWED_ORIGINS", value, false).is_err(),
+                "expected {value} to be rejected"
             );
         }
     }
