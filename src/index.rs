@@ -660,6 +660,15 @@ mod tests {
             "https://docs.fideslayer.com/quickstart/%zz",
             "https://docs.fideslayer.com/quickstart/?redirect=%zz",
             "https://docs.fideslayer.com/quickstart/#section%zz",
+            "https://docs.fideslayer.com/quickstart/%",
+            "https://docs.fideslayer.com/quickstart/%2",
+            "https://docs.fideslayer.com/quickstart/?redirect=%",
+            "https://docs.fideslayer.com/quickstart/?redirect=%2",
+            "https://docs.fideslayer.com/quickstart/#section%",
+            "https://docs.fideslayer.com/quickstart/#section%2",
+            "https://docs.fideslayer.com/quickstart/%20%",
+            "https://docs.fideslayer.com/quickstart/?redirect=%20%2",
+            "https://docs.fideslayer.com/quickstart/#section%20%zz",
         ] {
             let mut value = index();
             value.documents[0].url = url.into();
