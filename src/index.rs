@@ -509,7 +509,12 @@ mod tests {
 
     #[test]
     fn validation_rejects_nonempty_canonical_slugs_with_leading_or_trailing_whitespace() {
-        for canonical_slug in [" quickstart", "quickstart ", "\tquickstart\n"] {
+        for canonical_slug in [
+            " quickstart",
+            "quickstart ",
+            "\tquickstart\n",
+            "\u{2003}quickstart\u{2003}",
+        ] {
             let mut value = index();
             value.documents[0].canonical_slug = Some(canonical_slug.into());
             assert_eq!(
