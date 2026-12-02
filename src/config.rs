@@ -72,7 +72,10 @@ fn refresh_interval(value: String) -> Result<Duration, ConfigError> {
 }
 
 fn docs_index_url(value: String) -> Result<String, ConfigError> {
-    if !value.starts_with("https://") {
+    if !value
+        .get(.."https://".len())
+        .is_some_and(|scheme| scheme.eq_ignore_ascii_case("https://"))
+    {
         return Err(ConfigError::Invalid(
             "DOCS_INDEX_URL",
             "must use https".into(),
@@ -136,7 +139,11 @@ fn origin(variable: &'static str, value: &str, allow_path: bool) -> Result<Strin
             "entries must be origins without a path or query".into(),
         ));
     }
-    Ok(format!("{scheme}://{authority}"))
+    let host = authority.host().to_ascii_lowercase();
+    match authority.port() {
+        Some(port) => Ok(format!("{scheme}://{host}:{port}")),
+        None => Ok(format!("{scheme}://{host}")),
+    }
 }
 
 #[cfg(test)]
@@ -185,7 +192,14 @@ mod tests {
 
     #[test]
     fn rejects_non_canonical_docs_refresh_intervals() {
-        for value in ["not-a-number", "-1", "+1", " 1 ", "18446744073709551615"] {
+        for value in [
+            "",
+            "not-a-number",
+            "-1",
+            "+1",
+            " 1 ",
+            "18446744073709551615",
+        ] {
             assert!(matches!(
                 refresh_interval(value.to_owned()),
                 Err(ConfigError::Invalid("DOCS_REFRESH_SECONDS", _))
@@ -205,6 +219,11 @@ mod tests {
                 Err(ConfigError::Invalid("DOCS_INDEX_URL", _))
             ));
         }
+    }
+
+    #[test]
+    fn accepts_case_insensitive_https_docs_index_urls() {
+        assert!(docs_index_url("HTTPS://docs.fideslayer.com/docs-index.json".to_owned()).is_ok());
     }
 
     #[test]
@@ -266,6 +285,21 @@ mod tests {
     }
 
     #[test]
+    fn deduplicates_configured_origins_that_differ_only_by_host_casing() {
+        assert_eq!(
+            allowed_origins(
+                "https://docs.fideslayer.com/docs-index.json",
+                Some("https://APP.fideslayer.com, https://app.fideslayer.com"),
+            )
+            .unwrap(),
+            vec![
+                "https://docs.fideslayer.com".to_owned(),
+                "https://app.fideslayer.com".to_owned(),
+            ]
+        );
+    }
+
+    #[test]
     fn preserves_a_configured_origin_non_default_port() {
         assert_eq!(
             allowed_origins(
@@ -276,6 +310,21 @@ mod tests {
             vec![
                 "https://docs.fideslayer.com".to_owned(),
                 "https://app.fideslayer.com:8443".to_owned(),
+            ]
+        );
+    }
+
+    #[test]
+    fn preserves_a_configured_ipv6_origin() {
+        assert_eq!(
+            allowed_origins(
+                "https://docs.fideslayer.com/docs-index.json",
+                Some("http://[::1]:3000"),
+            )
+            .unwrap(),
+            vec![
+                "https://docs.fideslayer.com".to_owned(),
+                "http://[::1]:3000".to_owned(),
             ]
         );
     }
@@ -298,6 +347,19 @@ mod tests {
             origin(
                 "DOCS_INDEX_URL",
                 "https://docs.fideslayer.com/docs-index.json",
+                true
+            )
+            .unwrap(),
+            "https://docs.fideslayer.com"
+        );
+    }
+
+    #[test]
+    fn canonicalizes_docs_index_host_casing_in_the_derived_origin() {
+        assert_eq!(
+            origin(
+                "DOCS_INDEX_URL",
+                "https://DOCS.FIDESLAYER.COM/docs-index.json",
                 true
             )
             .unwrap(),

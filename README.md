@@ -21,7 +21,7 @@ The Cloudflare Worker caches the bundle with the Cloudflare Cache API. The nativ
 
 ## Tools
 
-- `search_docs` — searches title, description, and Markdown content. All query terms must match. The native Rust server searches English documents by default and accepts an optional `locale` filter; the Cloudflare Worker searches its whole documentation index and does not expose a locale parameter. The optional `limit` defaults to 10 and is clamped from 1 to 20 documents.
+- `search_docs` — searches title, description, and Markdown content. All query terms must match. The native Rust server searches English documents by default and accepts an optional `locale` filter; the Cloudflare Worker searches its whole documentation index and does not expose a locale parameter. The optional `limit` defaults to 10. The Rust server clamps it to 1 through 20 documents, while the Worker accepts only whole-number limits in that range.
 - `fetch_doc` — returns one complete document by exact slug.
 - `list_sections` — lists all available documents and canonical URLs.
 
@@ -35,7 +35,6 @@ Install the repository's tracked pre-push checks once per clone:
 
 ```sh
 npm ci
-npm run typecheck
 npm test
 npm run dev
 ```
@@ -64,21 +63,36 @@ GET  http://127.0.0.1:8787/health
 POST http://127.0.0.1:8787/mcp
 ```
 
-`/mcp` implements the MCP 2026-07-28 Streamable HTTP transport. It is stateless: every request carries its own protocol metadata and the service neither creates nor accepts `Mcp-Session-Id` values. Modern HTTP clients must send the matching `MCP-Protocol-Version` and `Mcp-Method` headers (plus `Mcp-Name` for `tools/call`).
+`/mcp` implements the MCP 2025-11-25 Streamable HTTP transport. It is stateless: every request carries its own protocol metadata and the service neither creates, persists, nor emits `Mcp-Session-Id` values. Incoming `Mcp-Session-Id` headers are ignored. Clients must accept both `application/json` and `text/event-stream` responses, and send the matching `MCP-Protocol-Version` header.
 
-`DOCS_INDEX_URL` must use an HTTPS endpoint. Rust tests that need a local mock source construct `Config` directly rather than setting this environment variable.
+The native Rust server supports only the MCP 2026-07-28 Streamable HTTP protocol version.
+
+The native Rust server requires `DOCS_INDEX_URL` to use an HTTPS endpoint. The Worker does not validate its optional `DOCS_INDEX_URL` binding, so configure that value as an HTTPS endpoint too. Rust tests that need a local mock source construct `Config` directly rather than setting this environment variable.
 
 ## Configuration
 
 | Variable | Runtime | Default | Description |
 |---|---|---|---|
 | `DOCS_INDEX_URL` | Worker and Rust binary | `https://docs.fideslayer.com/docs-index.json` | Published docs bundle |
-| `DOCS_REFRESH_SECONDS` | Worker and Rust binary | `300` | Cache refresh interval |
+| `DOCS_REFRESH_SECONDS` | Worker and Rust binary | `300` | Cache refresh interval in whole seconds; accepts values from `1` through `9007199254740` |
 | `MCP_ANALYTICS` | Worker | configured in `wrangler.jsonc` | Analytics Engine binding for operational telemetry |
 | `DOCS_MCP_BIND` | Rust binary | `127.0.0.1:8090` | Local HTTP bind address; the Worker does not read this variable |
-| `DOCS_MCP_ALLOWED_ORIGINS` | Rust binary | unset | Optional comma-separated extra index origins. Each value must be an origin without a path or query; fragments are ignored during origin canonicalization and duplicates are ignored. |
+| `DOCS_MCP_ALLOWED_ORIGINS` | Rust binary | unset | Optional comma-separated extra browser origins allowed to call the native MCP endpoint. Each value must be an origin without a path or query; fragments are ignored during origin canonicalization and duplicates are ignored. |
 
-The Worker uses only its Worker-specific bindings and `DOCS_INDEX_*` variables. The Rust binary derives the published index origin automatically and accepts `DOCS_MCP_ALLOWED_ORIGINS` only when local development needs additional trusted origins.
+The Worker uses only its Worker-specific bindings and `DOCS_INDEX_*` variables. The Rust binary derives the documentation site's browser origin automatically and accepts `DOCS_MCP_ALLOWED_ORIGINS` only when local development needs additional browsers to call its MCP endpoint; it does not change the docs index source.
+
+## Observability
+
+The native Rust server emits structured logs; set `RUST_LOG` to select its log
+filter (the default is `info`). Optional vendor-neutral tracing is enabled only
+when either standard OTLP endpoint variable is non-blank:
+
+- `OTEL_EXPORTER_OTLP_ENDPOINT`
+- `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`
+
+When tracing is enabled, spans are exported over OTLP/HTTP with a five-second
+exporter timeout. Leaving both variables unset or blank keeps trace export
+disabled while structured logs remain available.
 
 ## Deployment
 
