@@ -21,6 +21,7 @@ pub struct Document {
     #[serde(
         default,
         alias = "canonicalSlug",
+        skip_serializing_if = "Option::is_none",
         deserialize_with = "deserialize_canonical_slug",
         serialize_with = "serialize_canonical_slug"
     )]
@@ -48,21 +49,21 @@ impl DocsIndex {
             if !is_non_blank(&document.slug) {
                 return Err("docs index contains an empty slug".into());
             }
-            if document.slug != document.slug.trim() {
+            if !is_canonical(&document.slug) {
                 return Err("docs index contains a non-canonical slug".into());
             }
             if let Some(canonical_slug) = &document.canonical_slug {
                 if !is_non_blank(canonical_slug) {
                     return Err("docs index contains an empty canonical slug".into());
                 }
-                if canonical_slug != canonical_slug.trim() {
+                if !is_canonical(canonical_slug) {
                     return Err("docs index contains a non-canonical canonical slug".into());
                 }
             }
             if !is_non_blank(&document.locale) {
                 return Err("docs index contains an empty locale".into());
             }
-            if document.locale != document.locale.trim() {
+            if !is_canonical(&document.locale) {
                 return Err("docs index contains a non-canonical locale".into());
             }
             if [
@@ -82,6 +83,13 @@ impl DocsIndex {
                 .is_some_and(|audience| !is_non_blank(audience))
             {
                 return Err("docs index contains an empty audience".into());
+            }
+            if document
+                .audience
+                .as_deref()
+                .is_some_and(|audience| audience != audience.trim())
+            {
+                return Err("docs index contains a non-canonical document audience".into());
             }
             if !is_safe_document_url(&document.url) {
                 return Err("docs index contains an invalid document URL".into());
@@ -125,7 +133,16 @@ impl DocsIndex {
 }
 
 fn is_non_blank(value: &str) -> bool {
-    !value.trim().is_empty()
+    value.chars().any(|character| {
+        !character.is_whitespace() && !matches!(character, '\u{200B}' | '\u{2060}')
+    })
+}
+
+fn is_canonical(value: &str) -> bool {
+    value
+        == value.trim_matches(|character: char| {
+            character.is_whitespace() || matches!(character, '\u{200B}' | '\u{2060}')
+        })
 }
 
 fn is_safe_document_url(value: &str) -> bool {
@@ -228,6 +245,16 @@ mod tests {
     }
 
     #[test]
+    fn search_splits_terms_across_unicode_whitespace() {
+        let value = index();
+
+        let matches = value.search("create\u{2003}flow", 10, Some("en"));
+
+        assert_eq!(matches.len(), 1);
+        assert_eq!(matches[0].slug, "quickstart");
+    }
+
+    #[test]
     fn search_matches_titles_descriptions_and_markdown() {
         let mut value = index();
         value.documents.push(Document {
@@ -290,6 +317,26 @@ mod tests {
 
         assert_eq!(matches.len(), 1);
         assert_eq!(matches[0].slug, "quickstart");
+    }
+
+    #[test]
+    fn search_is_case_insensitive_for_unicode_letters() {
+        let mut value = index();
+        value.documents.push(Document {
+            slug: "demarrage".into(),
+            locale: "fr".into(),
+            canonical_slug: Some("quickstart".into()),
+            title: "Démarrage rapide".into(),
+            description: "Créer un Flow".into(),
+            audience: None,
+            url: "https://docs.fideslayer.com/fr/demarrage/".into(),
+            markdown: "Créer un Flow et démarrer un Run.".into(),
+        });
+
+        let matches = value.search("DÉMARRAGE", 10, Some("fr"));
+
+        assert_eq!(matches.len(), 1);
+        assert_eq!(matches[0].slug, "demarrage");
     }
 
     #[test]
@@ -514,6 +561,50 @@ mod tests {
     }
 
     #[test]
+    fn validation_rejects_document_audiences_with_leading_or_trailing_whitespace() {
+        for audience in [" internal", "internal ", "\tinternal\n"] {
+            let mut value = index();
+            value.documents[0].audience = Some(audience.into());
+
+            assert_eq!(
+                value.validate().unwrap_err(),
+                "docs index contains a non-canonical document audience"
+            );
+        }
+    }
+
+    #[test]
+    fn validation_rejects_canonical_fields_with_leading_or_trailing_invisible_format_characters() {
+        for value in [
+            "\u{200B}quickstart",
+            "quickstart\u{200B}",
+            "\u{2060}quickstart",
+            "quickstart\u{2060}",
+        ] {
+            let mut slug = index();
+            slug.documents[0].slug = value.into();
+            assert_eq!(
+                slug.validate().unwrap_err(),
+                "docs index contains a non-canonical slug"
+            );
+
+            let mut canonical_slug = index();
+            canonical_slug.documents[0].canonical_slug = Some(value.into());
+            assert_eq!(
+                canonical_slug.validate().unwrap_err(),
+                "docs index contains a non-canonical canonical slug"
+            );
+
+            let mut locale = index();
+            locale.documents[0].locale = value.into();
+            assert_eq!(
+                locale.validate().unwrap_err(),
+                "docs index contains a non-canonical locale"
+            );
+        }
+    }
+
+    #[test]
     fn validation_rejects_blank_required_document_fields() {
         for value in ["", " \t\n"] {
             let mut title = index();
@@ -636,7 +727,7 @@ mod tests {
     }
 
     #[test]
-    fn deserializes_legacy_documents_without_canonical_slug() {
+    fn preserves_legacy_canonical_slug_omission_when_serializing() {
         let value: DocsIndex = serde_json::from_value(serde_json::json!({
             "schemaVersion": 1,
             "generatedAt": "now",
@@ -655,11 +746,11 @@ mod tests {
         assert_eq!(value.documents[0].locale, "en");
         assert_eq!(value.documents[0].canonical_slug, None);
         assert!(value.clone().validate().is_ok());
-        assert_eq!(
-            serde_json::to_value(value).expect("legacy docs index should serialize")["documents"]
-                [0]["canonicalSlug"],
-            ""
-        );
+        let serialized = serde_json::to_value(value).expect("legacy docs index should serialize");
+        assert!(serialized["documents"][0].get("canonicalSlug").is_none());
+        let round_trip: DocsIndex =
+            serde_json::from_value(serialized).expect("serialized legacy index should deserialize");
+        assert!(round_trip.validate().is_ok());
     }
 
     #[test]
@@ -738,5 +829,18 @@ mod tests {
         assert_eq!(value["documents"][0]["canonicalSlug"], "quickstart");
         assert!(value.get("schema_version").is_none());
         assert!(value["documents"][0].get("canonical_slug").is_none());
+    }
+
+    #[test]
+    fn validation_rejects_invisible_format_only_canonical_slugs() {
+        for canonical_slug in ["\u{200B}", "\u{2060}"] {
+            let mut value = index();
+            value.documents[0].canonical_slug = Some(canonical_slug.into());
+
+            assert_eq!(
+                value.validate().unwrap_err(),
+                "docs index contains an empty canonical slug"
+            );
+        }
     }
 }

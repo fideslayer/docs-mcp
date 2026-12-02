@@ -20,16 +20,32 @@ const flows: Document = {
   markdown: "Review Flow runs.",
 };
 
+const localizedQuickstart: Document = {
+  ...quickstart,
+  slug: "inicio-rápido",
+  title: "Inicio rápido",
+  description: "Crea un Flujo",
+};
+
 test("requires all terms to match and returns matching documents", () => {
   const results = searchDocuments([quickstart], "create flow", 10);
 
   assert.equal(results.length, 1);
   assert.equal(results[0].slug, "quickstart");
   assert.deepEqual(searchDocuments([quickstart], "missing", 10), []);
+  assert.deepEqual(searchDocuments([quickstart], "create missing", 10), []);
+  assert.deepEqual(searchDocuments([quickstart], "missing flow", 10), []);
 });
 
 test("splits query terms across repeated whitespace", () => {
   const results = searchDocuments([quickstart], "create\t  flow\n", 10);
+
+  assert.equal(results.length, 1);
+  assert.equal(results[0].slug, "quickstart");
+});
+
+test("splits query terms across Unicode whitespace", () => {
+  const results = searchDocuments([quickstart], "create\u{2003}flow", 10);
 
   assert.equal(results.length, 1);
   assert.equal(results[0].slug, "quickstart");
@@ -46,6 +62,20 @@ test("returns no documents for a blank query", () => {
   for (const query of ["", " \t\n"]) {
     assert.deepEqual(searchDocuments([quickstart], query, 10), []);
   }
+});
+
+test("matches all query terms when they occur in different searchable fields", () => {
+  const document: Document = {
+    ...quickstart,
+    title: "Create",
+    description: "a",
+    markdown: "Flow",
+  };
+
+  assert.deepEqual(
+    searchDocuments([document], "create flow", 10).map((result) => result.slug),
+    ["quickstart"],
+  );
 });
 
 test("matches titles, descriptions, and markdown", () => {
@@ -70,6 +100,13 @@ test("matches case-insensitively", () => {
 
   assert.equal(results.length, 1);
   assert.equal(results[0].slug, "quickstart");
+});
+
+test("matches Unicode letters case-insensitively", () => {
+  const results = searchDocuments([localizedQuickstart], "INICIO RÁPIDO", 10);
+
+  assert.equal(results.length, 1);
+  assert.equal(results[0].slug, "inicio-rápido");
 });
 
 test("limits matching documents while preserving index order", () => {
@@ -102,4 +139,21 @@ test("returns only the fields Worker tools expose", () => {
     description: "Create a Flow",
     url: "https://docs.fideslayer.com/quickstart/",
   });
+});
+
+test("returns result records independently from the cached documents", () => {
+  const results = searchDocuments([quickstart], "flow", 10);
+
+  results[0].title = "Changed by a caller";
+
+  assert.equal(quickstart.title, "Quickstart");
+});
+
+test("preserves documentation URL query strings and fragments in search results", () => {
+  const document: Document = {
+    ...quickstart,
+    url: "https://docs.fideslayer.com/quickstart/?source=mcp#next-steps",
+  };
+
+  assert.equal(searchDocuments([document], "flow", 10)[0].url, document.url);
 });
