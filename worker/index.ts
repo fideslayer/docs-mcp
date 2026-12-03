@@ -102,6 +102,10 @@ async function loadIndex(env: Env, waitUntil: WaitUntil): Promise<DocsIndex> {
   }
 }
 
+// Every tool only reads the docs index. Clients (for example human-approval policies) rely on this
+// hint to tell reads from writes; without it, a docs lookup is treated like a mutation.
+const READ_ONLY = { readOnlyHint: true } as const;
+
 function createServer(env: Env, waitUntil: WaitUntil): McpServer {
   const server = new McpServer({ name: "fideslayer-docs-mcp", version: "0.1.0" });
 
@@ -109,6 +113,7 @@ function createServer(env: Env, waitUntil: WaitUntil): McpServer {
     "search_docs",
     {
       description: "Search FidesLayer documentation by terms.",
+      annotations: READ_ONLY,
       inputSchema: {
         query: z.string().describe("Terms to search for in titles, descriptions, and Markdown content."),
         limit: z.number().int().min(1).max(20).optional().describe("Maximum number of matching documents."),
@@ -133,6 +138,7 @@ function createServer(env: Env, waitUntil: WaitUntil): McpServer {
     "fetch_doc",
     {
       description: "Fetch one FidesLayer documentation page by exact slug.",
+      annotations: READ_ONLY,
       inputSchema: { slug: z.string().describe("Exact document slug, for example quickstart or mcp.") },
     },
     async ({ slug }) => {
@@ -156,6 +162,7 @@ function createServer(env: Env, waitUntil: WaitUntil): McpServer {
     "list_sections",
     {
       description: "List the available FidesLayer documentation pages.",
+      annotations: READ_ONLY,
       inputSchema: {},
     },
     async () => {
