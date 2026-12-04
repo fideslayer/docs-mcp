@@ -72,7 +72,10 @@ fn refresh_interval(value: String) -> Result<Duration, ConfigError> {
 }
 
 fn docs_index_url(value: String) -> Result<String, ConfigError> {
-    if !value.starts_with("https://") {
+    if !value
+        .get(.."https://".len())
+        .is_some_and(|scheme| scheme.eq_ignore_ascii_case("https://"))
+    {
         return Err(ConfigError::Invalid(
             "DOCS_INDEX_URL",
             "must use https".into(),
@@ -219,6 +222,11 @@ mod tests {
     }
 
     #[test]
+    fn accepts_case_insensitive_https_docs_index_urls() {
+        assert!(docs_index_url("HTTPS://docs.fideslayer.com/docs-index.json".to_owned()).is_ok());
+    }
+
+    #[test]
     fn rejects_docs_index_urls_with_user_info() {
         assert!(matches!(
             docs_index_url("https://reader:secret@docs.fideslayer.com/docs-index.json".to_owned()),
@@ -243,6 +251,14 @@ mod tests {
             docs_index_url("https://docs.fideslayer.com/docs-index.json#preview".to_owned()),
             Err(ConfigError::Invalid("DOCS_INDEX_URL", _))
         ));
+    }
+
+    #[test]
+    fn accepts_docs_index_urls_with_non_default_https_ports() {
+        assert_eq!(
+            docs_index_url("https://docs.fideslayer.com:8443/docs-index.json".to_owned()).unwrap(),
+            "https://docs.fideslayer.com:8443/docs-index.json"
+        );
     }
 
     #[test]
@@ -331,6 +347,19 @@ mod tests {
             origin(
                 "DOCS_INDEX_URL",
                 "https://docs.fideslayer.com/docs-index.json",
+                true
+            )
+            .unwrap(),
+            "https://docs.fideslayer.com"
+        );
+    }
+
+    #[test]
+    fn canonicalizes_docs_index_host_casing_in_the_derived_origin() {
+        assert_eq!(
+            origin(
+                "DOCS_INDEX_URL",
+                "https://DOCS.FIDESLAYER.COM/docs-index.json",
                 true
             )
             .unwrap(),

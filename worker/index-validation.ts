@@ -47,7 +47,7 @@ function isDocument(value: unknown): value is Document {
   if (!isCanonicalSlug(document.slug)) return false;
   if (document.locale !== undefined && !isCanonicalSlug(document.locale)) return false;
   if (document.canonicalSlug !== undefined && !isCanonicalSlug(document.canonicalSlug)) return false;
-  if (document.audience !== undefined && document.audience !== null && !isNonBlankString(document.audience)) return false;
+  if (document.audience !== undefined && document.audience !== null && !isCanonicalSlug(document.audience)) return false;
 
   return ["title", "description", "markdown"].every((field) => isNonBlankString(document[field as keyof Document])) && isSafeDocumentUrl(document.url);
 }

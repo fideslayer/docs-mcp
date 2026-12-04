@@ -5,17 +5,17 @@ import test from "node:test";
 const workflowPath = new URL("../.github/workflows/ci.yml", import.meta.url);
 const cargoTomlPath = new URL("../Cargo.toml", import.meta.url);
 
-function actionVersions(workflow, action) {
-  return [...workflow.matchAll(new RegExp(`uses: ${action}@([^\\s]+)`, "g"))].map((match) => match[1]);
-}
-
-test("CI uses the documented v7 checkout and Node setup actions", async () => {
+test("CI uses only org-allowed actions pinned to full commit SHAs", async () => {
   const workflow = await readFile(workflowPath, "utf8");
+  const uses = [...workflow.matchAll(/uses:\s*(\S+)/g)].map((match) => match[1]);
 
-  for (const action of ["actions/checkout", "actions/setup-node"]) {
-    const versions = actionVersions(workflow, action);
-    assert.ok(versions.length > 0, `CI must use ${action}`);
-    assert.deepEqual(versions, Array(versions.length).fill("v7"));
+  assert.ok(uses.length > 0, "CI must use at least one action");
+  for (const ref of uses) {
+    assert.match(
+      ref,
+      /^(actions|docker|google-github-actions|opentofu)\/[^@\s]+@[0-9a-f]{40}$/,
+      `${ref} is outside the org Actions policy`,
+    );
   }
 });
 
@@ -25,7 +25,7 @@ test("CI Rust toolchain honors the package MSRV", async () => {
     readFile(workflowPath, "utf8"),
   ]);
   const msrv = cargoToml.match(/^rust-version = "(\d+\.\d+)"$/m)?.[1];
-  const toolchain = workflow.match(/toolchain: (\d+\.\d+)\.\d+/)?.[1];
+  const toolchain = workflow.match(/rustup toolchain install (\d+\.\d+)\.\d+/)?.[1];
 
   assert.ok(msrv, "Cargo.toml must declare a Rust MSRV");
   assert.ok(toolchain, "CI must pin a Rust toolchain");
@@ -42,6 +42,8 @@ test("CI Worker job runs the complete Worker validation pipeline", async () => {
     "run: npm run typecheck",
     "run: npm run test:worker-config",
     "run: npm run test:ci-actions",
+    "run: npm run test:pre-push-hook",
+    "run: npm run test:install-hooks",
   ];
   const positions = steps.map((step) => {
     const position = workerJob.indexOf(step);
