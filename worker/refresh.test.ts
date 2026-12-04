@@ -300,8 +300,8 @@ test("accepts a document with a nullable optional audience before it is cached",
   assert.equal(validateIndex(index), index);
 });
 
-test("rejects blank, invisible-format-only, or non-string optional document audience", () => {
-  for (const audience of ["", " \t\n", "\u200B", "\u2060", 42]) {
+test("rejects blank, non-canonical, invisible-format-only, or non-string optional document audience", () => {
+  for (const audience of ["", " \t\n", " internal", "internal ", "\tinternal\n", "\u200B", "\u2060", 42]) {
     assert.throws(
       () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, audience }] }),
       /docs index contains an invalid document/,

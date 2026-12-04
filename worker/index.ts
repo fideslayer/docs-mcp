@@ -54,12 +54,24 @@ async function loadIndex(env: Env, waitUntil: WaitUntil): Promise<DocsIndex> {
   const refreshInterval = refreshSeconds(env.DOCS_REFRESH_SECONDS);
   const cache = (caches as CacheStorage & { default: Cache }).default;
   const key = indexRequest(url);
-  const cached = await cache.match(key);
+  let cached: Response | undefined;
+  let cachedIndex: DocsIndex | undefined;
+  try {
+    cached = await cache.match(key);
+  } catch (error) {
+    console.error("docs index cache lookup failed", error);
+  }
   if (cached) {
+    try {
+      cachedIndex = validateIndex(await cached.clone().json());
+    } catch (error) {
+      console.error("docs index cached value is invalid", error);
+    }
     const fetchedAt = Number(cached.headers.get("x-docs-fetched-at") ?? 0);
-    if (Date.now() - fetchedAt < refreshInterval * 1000) {
+    const now = Date.now();
+    if (cachedIndex && Number.isFinite(fetchedAt) && fetchedAt <= now && now - fetchedAt < refreshInterval * 1000) {
       track(env, waitUntil, "docs_index", "cache_hit");
-      return validateIndex(await cached.json());
+      return cachedIndex;
     }
   }
 
@@ -81,14 +93,18 @@ async function loadIndex(env: Env, waitUntil: WaitUntil): Promise<DocsIndex> {
     track(env, waitUntil, "docs_index", "refresh", 0, index.documents.length);
     return index;
   } catch (error) {
-    if (cached) {
+    if (cachedIndex) {
       track(env, waitUntil, "docs_index", "stale_cache");
-      return validateIndex(await cached.json());
+      return cachedIndex;
     }
     track(env, waitUntil, "docs_index", "error");
     throw error;
   }
 }
+
+// Every tool only reads the docs index. Clients (for example human-approval policies) rely on this
+// hint to tell reads from writes; without it, a docs lookup is treated like a mutation.
+const READ_ONLY = { readOnlyHint: true } as const;
 
 function createServer(env: Env, waitUntil: WaitUntil): McpServer {
   const server = new McpServer({ name: "fideslayer-docs-mcp", version: "0.1.0" });
@@ -97,6 +113,7 @@ function createServer(env: Env, waitUntil: WaitUntil): McpServer {
     "search_docs",
     {
       description: "Search FidesLayer documentation by terms.",
+      annotations: READ_ONLY,
       inputSchema: {
         query: z.string().describe("Terms to search for in titles, descriptions, and Markdown content."),
         limit: z.number().int().min(1).max(20).optional().describe("Maximum number of matching documents."),
@@ -121,6 +138,7 @@ function createServer(env: Env, waitUntil: WaitUntil): McpServer {
     "fetch_doc",
     {
       description: "Fetch one FidesLayer documentation page by exact slug.",
+      annotations: READ_ONLY,
       inputSchema: { slug: z.string().describe("Exact document slug, for example quickstart or mcp.") },
     },
     async ({ slug }) => {
@@ -144,6 +162,7 @@ function createServer(env: Env, waitUntil: WaitUntil): McpServer {
     "list_sections",
     {
       description: "List the available FidesLayer documentation pages.",
+      annotations: READ_ONLY,
       inputSchema: {},
     },
     async () => {

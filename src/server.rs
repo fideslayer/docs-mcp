@@ -40,7 +40,10 @@ impl DocsMcp {
         Self { state }
     }
 
-    #[tool(description = "Search FidesLayer documentation by terms.")]
+    #[tool(
+        description = "Search FidesLayer documentation by terms.",
+        annotations(read_only_hint = true)
+    )]
     async fn search_docs(
         &self,
         Parameters(input): Parameters<SearchInput>,
@@ -71,7 +74,10 @@ impl DocsMcp {
         ))
     }
 
-    #[tool(description = "Fetch one FidesLayer documentation page by exact slug.")]
+    #[tool(
+        description = "Fetch one FidesLayer documentation page by exact slug.",
+        annotations(read_only_hint = true)
+    )]
     async fn fetch_doc(
         &self,
         Parameters(input): Parameters<FetchInput>,
@@ -90,7 +96,10 @@ impl DocsMcp {
         }
     }
 
-    #[tool(description = "List the available FidesLayer documentation pages.")]
+    #[tool(
+        description = "List the available FidesLayer documentation pages.",
+        annotations(read_only_hint = true)
+    )]
     async fn list_sections(
         &self,
         _: RequestContext<RoleServer>,
@@ -141,7 +150,7 @@ mod tests {
 
     use rmcp::ServerHandler;
 
-    use super::{DocsMcp, search_limit};
+    use super::{DocsMcp, failure, search_limit, success};
     use crate::{config::Config, state::AppState};
 
     #[test]
@@ -157,6 +166,19 @@ mod tests {
     }
 
     #[test]
+    fn every_docs_tool_is_annotated_read_only() {
+        for tool in DocsMcp::tool_router().list_all() {
+            let read_only = tool.annotations.as_ref().and_then(|a| a.read_only_hint);
+            assert_eq!(
+                read_only,
+                Some(true),
+                "{} must be annotated read-only",
+                tool.name
+            );
+        }
+    }
+
+    #[test]
     fn search_limit_defaults_and_stays_within_the_documented_bounds() {
         assert_eq!(search_limit(None), 10);
         assert_eq!(search_limit(Some(0)), 1);
@@ -164,6 +186,40 @@ mod tests {
         assert_eq!(search_limit(Some(20)), 20);
         assert_eq!(search_limit(Some(21)), 20);
         assert_eq!(search_limit(Some(u8::MAX)), 20);
+    }
+
+    #[test]
+    fn tool_successes_preserve_the_json_text_payload() {
+        let payload = serde_json::json!({
+            "documents": [{ "title": "שלום café", "markdown": "First line\n\"quoted\"" }],
+            "next": null,
+        });
+        let result =
+            serde_json::to_value(success(payload.clone())).expect("tool result should serialize");
+
+        assert_eq!(result["resultType"], "complete");
+        assert_eq!(result["isError"], false);
+        assert_eq!(result["content"].as_array().unwrap().len(), 1);
+        assert_eq!(result["content"][0]["type"], "text");
+        let text = result["content"][0]["text"].as_str().unwrap();
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(text).unwrap(),
+            payload
+        );
+    }
+
+    #[test]
+    fn tool_failures_preserve_the_caller_visible_mcp_error_contract() {
+        let result = serde_json::to_value(failure("documentation slug not found: missing"))
+            .expect("tool result should serialize");
+
+        assert_eq!(result["resultType"], "complete");
+        assert_eq!(result["isError"], true);
+        assert_eq!(result["content"][0]["type"], "text");
+        assert_eq!(
+            result["content"][0]["text"],
+            "documentation slug not found: missing"
+        );
     }
 
     #[test]
