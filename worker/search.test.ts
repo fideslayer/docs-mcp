@@ -102,6 +102,18 @@ test("matches case-insensitively", () => {
   assert.equal(results[0].slug, "quickstart");
 });
 
+test("does not search document slugs or URLs", () => {
+  const document: Document = {
+    ...quickstart,
+    slug: "slug-only-marker",
+    url: "https://docs.fideslayer.com/url-only-marker/",
+  };
+
+  for (const query of ["slug-only-marker", "url-only-marker"]) {
+    assert.deepEqual(searchDocuments([document], query, 10), []);
+  }
+});
+
 test("matches Unicode letters case-insensitively", () => {
   const results = searchDocuments([localizedQuickstart], "INICIO RÁPIDO", 10);
 
