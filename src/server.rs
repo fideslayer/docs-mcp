@@ -150,7 +150,7 @@ mod tests {
 
     use rmcp::ServerHandler;
 
-    use super::{DocsMcp, failure, search_limit};
+    use super::{DocsMcp, failure, search_limit, success};
     use crate::{config::Config, state::AppState};
 
     #[test]
@@ -186,6 +186,26 @@ mod tests {
         assert_eq!(search_limit(Some(20)), 20);
         assert_eq!(search_limit(Some(21)), 20);
         assert_eq!(search_limit(Some(u8::MAX)), 20);
+    }
+
+    #[test]
+    fn tool_successes_preserve_the_json_text_payload() {
+        let payload = serde_json::json!({
+            "documents": [{ "title": "שלום café", "markdown": "First line\n\"quoted\"" }],
+            "next": null,
+        });
+        let result =
+            serde_json::to_value(success(payload.clone())).expect("tool result should serialize");
+
+        assert_eq!(result["resultType"], "complete");
+        assert_eq!(result["isError"], false);
+        assert_eq!(result["content"].as_array().unwrap().len(), 1);
+        assert_eq!(result["content"][0]["type"], "text");
+        let text = result["content"][0]["text"].as_str().unwrap();
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(text).unwrap(),
+            payload
+        );
     }
 
     #[test]
