@@ -2,6 +2,7 @@
 name = "fideslayer-docs-mcp"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.97"
 description = "Documentation-only MCP service for FidesLayer"
 license = "Apache-2.0"
 repository = "https://github.com/fideslayer/docs-mcp"
@@ -12,6 +13,7 @@ uninlined_format_args = "deny"
 
 [dependencies]
 axum = "0.8"
+http = "1"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 rmcp = { version = "3.1.1", features = ["server", "macros", "transport-streamable-http-server"] }
 schemars = "1"

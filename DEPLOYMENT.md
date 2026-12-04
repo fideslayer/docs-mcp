@@ -9,13 +9,13 @@ docs.fideslayer.com/
 └── Cloudflare Pages → Astro/Starlight static output
 
 docs.fideslayer.com/mcp
-└── native Cloudflare Worker → stateless MCP SDK Streamable HTTP
+└── TypeScript Cloudflare Worker → stateless MCP SDK Streamable HTTP
 
 docs.fideslayer.com/health
-└── native Cloudflare Worker → health response
+└── TypeScript Cloudflare Worker → health response
 ```
 
-The native Worker in `wrangler.jsonc` attaches only the `/mcp*` and `/health` routes to `docs.fideslayer.com`. Cloudflare Pages continues to serve the documentation routes and generated artifacts.
+The TypeScript Worker in `wrangler.jsonc` attaches only the `/mcp*` and `/health` routes to `docs.fideslayer.com`. Cloudflare Pages continues to serve the documentation routes and generated artifacts.
 
 The Worker uses the MCP SDK Web Standard Streamable HTTP transport in stateless mode. Every JSON-RPC request creates a request-scoped MCP server and transport; the Worker does not issue, require, or persist `Mcp-Session-Id` values. No Docker image, Container runtime, Container Registry, or Durable Object is involved.
 
