@@ -54,6 +54,42 @@ function searchRequest(): Request {
   });
 }
 
+test("refreshes cached documents at the configured expiry boundary", async (t) => {
+  const now = 1_800_000_000_000;
+  for (const age of [999, 1000, 1001]) {
+    await t.test(`cache age ${age}ms`, async (t) => {
+      const cachesBeforeTest = Object.getOwnPropertyDescriptor(globalThis, "caches");
+      t.after(() => {
+        if (cachesBeforeTest) Object.defineProperty(globalThis, "caches", cachesBeforeTest);
+        else Reflect.deleteProperty(globalThis, "caches");
+      });
+      t.mock.method(Date, "now", () => now);
+      Object.defineProperty(globalThis, "caches", {
+        configurable: true,
+        value: {
+          default: {
+            async match() {
+              return new Response(JSON.stringify(staleIndex), {
+                headers: { "x-docs-fetched-at": String(now - age) },
+              });
+            },
+            async put() {},
+          },
+        },
+      });
+      const fetch = t.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify(freshIndex)));
+
+      const response = await worker.fetch(searchRequest(), { DOCS_REFRESH_SECONDS: "1" }, context());
+      const body = await response.text();
+
+      assert.equal(response.status, 200);
+      assert.equal(fetch.mock.calls.length, age < 1000 ? 0 : 1, body);
+      assert.match(body, age < 1000 ? /Stale document/ : /Fresh document/);
+      assert.doesNotMatch(body, age < 1000 ? /Fresh document/ : /Stale document/);
+    });
+  }
+});
+
 test("refreshes a cached index whose timestamp is unusable", async (t) => {
   const cachesBeforeTest = globalThis.caches;
   for (const timestamp of ["Infinity", "not-a-number", String(Date.now() + 301_000)]) {
