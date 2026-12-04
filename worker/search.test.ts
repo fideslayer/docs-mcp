@@ -33,6 +33,8 @@ test("requires all terms to match and returns matching documents", () => {
   assert.equal(results.length, 1);
   assert.equal(results[0].slug, "quickstart");
   assert.deepEqual(searchDocuments([quickstart], "missing", 10), []);
+  assert.deepEqual(searchDocuments([quickstart], "create missing", 10), []);
+  assert.deepEqual(searchDocuments([quickstart], "missing flow", 10), []);
 });
 
 test("splits query terms across repeated whitespace", () => {
