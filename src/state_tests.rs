@@ -48,6 +48,38 @@ async fn returns_fetch_error_when_initial_index_load_fails() {
 }
 
 #[tokio::test]
+async fn recovers_when_the_initial_index_load_becomes_available() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/docs-index.json"))
+        .respond_with(ResponseTemplate::new(503))
+        .mount(&server)
+        .await;
+    let state = AppState::new(
+        Config {
+            bind: "127.0.0.1:8090".parse().unwrap(),
+            docs_index_url: format!("{}/docs-index.json", server.uri()),
+            allowed_origins: vec![server.uri()],
+            refresh_interval: Duration::from_secs(300),
+        },
+        Client::new(),
+    );
+
+    assert!(state.ensure_fresh().await.is_err());
+    server.reset().await;
+    Mock::given(method("GET"))
+        .and(path("/docs-index.json"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(valid_index_payload()))
+        .mount(&server)
+        .await;
+
+    assert_eq!(
+        state.ensure_fresh().await.unwrap().documents[0].slug,
+        "quickstart"
+    );
+}
+
+#[tokio::test]
 async fn returns_decode_error_when_initial_index_load_is_malformed() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
@@ -301,6 +333,45 @@ async fn reuses_a_reset_stale_cache_without_another_request_after_a_refresh_fail
 }
 
 #[tokio::test]
+async fn returns_an_independent_copy_of_a_reset_stale_cached_index() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/docs-index.json"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(valid_index_payload()))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let state = AppState::new(
+        Config {
+            bind: "127.0.0.1:8090".parse().unwrap(),
+            docs_index_url: format!("{}/docs-index.json", server.uri()),
+            allowed_origins: vec![server.uri()],
+            refresh_interval: Duration::from_millis(100),
+        },
+        Client::new(),
+    );
+
+    state.ensure_fresh().await.unwrap();
+    tokio::time::sleep(Duration::from_millis(110)).await;
+    server.reset().await;
+    Mock::given(method("GET"))
+        .and(path("/docs-index.json"))
+        .respond_with(ResponseTemplate::new(503))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let mut stale = state.ensure_fresh().await.unwrap();
+    stale.documents[0].title = "Changed by a caller".into();
+
+    assert_eq!(
+        state.ensure_fresh().await.unwrap().documents[0].title,
+        "Quickstart"
+    );
+    server.verify().await;
+}
+
+#[tokio::test]
 async fn returns_validation_error_when_initial_index_has_an_empty_slug() {
     let server = MockServer::start().await;
     let payload = serde_json::json!({
@@ -499,6 +570,35 @@ async fn reuses_a_fresh_cached_index_without_another_request() {
 }
 
 #[tokio::test]
+async fn returns_an_independent_copy_of_the_fresh_cached_index() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/docs-index.json"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(valid_index_payload()))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let state = AppState::new(
+        Config {
+            bind: "127.0.0.1:8090".parse().unwrap(),
+            docs_index_url: format!("{}/docs-index.json", server.uri()),
+            allowed_origins: vec![server.uri()],
+            refresh_interval: Duration::from_secs(300),
+        },
+        Client::new(),
+    );
+
+    let mut first = state.ensure_fresh().await.unwrap();
+    first.documents[0].title = "Changed by a caller".into();
+
+    assert_eq!(
+        state.ensure_fresh().await.unwrap().documents[0].title,
+        "Quickstart"
+    );
+    server.verify().await;
+}
+
+#[tokio::test]
 async fn replaces_an_expired_cached_index_and_reuses_the_refresh_result() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
@@ -642,12 +742,7 @@ async fn coalesces_concurrent_initial_refreshes() {
         .respond_with(
             ResponseTemplate::new(200)
                 .set_delay(Duration::from_millis(50))
-                .set_body_json(serde_json::json!({
-                    "schemaVersion": 1,
-                    "generatedAt": "now",
-                    "source": "test",
-                    "documents": []
-                })),
+                .set_body_json(valid_index_payload()),
         )
         .expect(1)
         .mount(&server)
@@ -664,8 +759,8 @@ async fn coalesces_concurrent_initial_refreshes() {
 
     let (first, second) = tokio::join!(state.ensure_fresh(), state.ensure_fresh());
 
-    assert!(first.is_ok());
-    assert!(second.is_ok());
+    assert_eq!(first.unwrap().documents[0].slug, "quickstart");
+    assert_eq!(second.unwrap().documents[0].slug, "quickstart");
     server.verify().await;
 }
 
