@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -49,7 +49,7 @@ test("pre-push hook runs validation from the repository root when invoked from a
     execFileSync("git", ["init", "--quiet"], { cwd: repo, env: fixtureEnvironment });
     mkdirSync(nestedDirectory, { recursive: true });
     mkdirSync(binDirectory);
-    for (const command of ["cargo", "npm"]) {
+    for (const command of ["cargo", "cargo-deny", "npm"]) {
       const commandPath = join(binDirectory, command);
       writeFileSync(commandPath, commandStub);
       chmodSync(commandPath, 0o755);
@@ -68,7 +68,51 @@ test("pre-push hook runs validation from the repository root when invoked from a
       `cargo:${resolvedRepo}`,
       `cargo:${resolvedRepo}`,
       `cargo:${resolvedRepo}`,
+      `cargo:${resolvedRepo}`,
       `npm:${resolvedRepo}`,
+    ]);
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test("pre-push hook fails with an install message when cargo-deny is missing", () => {
+  const repo = mkdtempSync(join(tmpdir(), "docs-mcp-pre-push-"));
+  const binDirectory = join(repo, "bin");
+  const commandLog = join(repo, "commands.log");
+  const resolvedRepo = realpathSync(repo);
+  const fixtureEnvironment = { ...process.env };
+  for (const variable of execFileSync("git", ["rev-parse", "--local-env-vars"], { encoding: "utf8" })
+    .trim()
+    .split("\n")) {
+    delete fixtureEnvironment[variable];
+  }
+  const commandStub = `#!/usr/bin/env sh\nprintf '%s:%s\\n' "${"${0##*/}"}" "$PWD" >> "$PRE_PUSH_COMMAND_LOG"\n`;
+  try {
+    execFileSync("git", ["init", "--quiet"], { cwd: repo, env: fixtureEnvironment });
+    mkdirSync(binDirectory);
+    for (const command of ["cargo", "npm"]) {
+      const commandPath = join(binDirectory, command);
+      writeFileSync(commandPath, commandStub);
+      chmodSync(commandPath, 0o755);
+    }
+
+    const result = spawnSync("sh", [hookPath.pathname], {
+      cwd: repo,
+      encoding: "utf8",
+      env: {
+        ...fixtureEnvironment,
+        PATH: `${binDirectory}:/usr/bin:/bin`,
+        PRE_PUSH_COMMAND_LOG: commandLog,
+      },
+    });
+
+    assert.notEqual(result.status, 0, "pre-push hook must fail when cargo-deny is missing");
+    assert.match(result.stderr, /cargo-deny is not installed\. Install it with: cargo install cargo-deny --locked/);
+    assert.deepEqual(readFileSync(commandLog, "utf8").trim().split("\n"), [
+      `cargo:${resolvedRepo}`,
+      `cargo:${resolvedRepo}`,
+      `cargo:${resolvedRepo}`,
     ]);
   } finally {
     rmSync(repo, { recursive: true, force: true });
