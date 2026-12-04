@@ -262,6 +262,14 @@ mod tests {
     }
 
     #[test]
+    fn accepts_docs_index_urls_with_non_default_https_ports() {
+        assert_eq!(
+            docs_index_url("https://docs.fideslayer.com:8443/docs-index.json".to_owned()).unwrap(),
+            "https://docs.fideslayer.com:8443/docs-index.json"
+        );
+    }
+
+    #[test]
     fn defaults_allowed_origins_to_the_docs_site_origin() {
         assert_eq!(
             allowed_origins("https://docs.fideslayer.com/docs-index.json", None,).unwrap(),
