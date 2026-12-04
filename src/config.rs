@@ -254,6 +254,14 @@ mod tests {
     }
 
     #[test]
+    fn accepts_docs_index_urls_with_non_default_https_ports() {
+        assert_eq!(
+            docs_index_url("https://docs.fideslayer.com:8443/docs-index.json".to_owned()).unwrap(),
+            "https://docs.fideslayer.com:8443/docs-index.json"
+        );
+    }
+
+    #[test]
     fn defaults_allowed_origins_to_the_docs_site_origin() {
         assert_eq!(
             allowed_origins("https://docs.fideslayer.com/docs-index.json", None,).unwrap(),
@@ -339,6 +347,19 @@ mod tests {
             origin(
                 "DOCS_INDEX_URL",
                 "https://docs.fideslayer.com/docs-index.json",
+                true
+            )
+            .unwrap(),
+            "https://docs.fideslayer.com"
+        );
+    }
+
+    #[test]
+    fn canonicalizes_docs_index_host_casing_in_the_derived_origin() {
+        assert_eq!(
+            origin(
+                "DOCS_INDEX_URL",
+                "https://DOCS.FIDESLAYER.COM/docs-index.json",
                 true
             )
             .unwrap(),
