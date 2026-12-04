@@ -74,6 +74,12 @@ test("accepts positive whole-second refresh intervals", () => {
   assert.equal(refreshSeconds(String(maxRefreshSeconds)), maxRefreshSeconds);
 });
 
+test("rejects the first refresh interval above the safe millisecond boundary", () => {
+  const firstUnsafeSeconds = Math.floor(Number.MAX_SAFE_INTEGER / 1000) + 1;
+
+  assert.throws(() => refreshSeconds(String(firstUnsafeSeconds)), /invalid DOCS_REFRESH_SECONDS/);
+});
+
 test("rejects refresh intervals that cannot produce safe cache-header milliseconds", () => {
   for (const value of ["", "0", "-1", "+1", "1.5", "1e3", " 1 ", "١", "NaN", "Infinity", "9007199254740991", "9007199254740992"]) {
     assert.throws(() => refreshSeconds(value), /invalid DOCS_REFRESH_SECONDS/);
