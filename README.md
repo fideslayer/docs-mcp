@@ -17,43 +17,83 @@ The service downloads the generated documentation bundle from the public docs si
 https://docs.fideslayer.com/docs-index.json
 ```
 
-It caches the bundle in memory, refreshes it after `DOCS_REFRESH_SECONDS`, and serves the last known good cache if a later refresh fails.
+The Cloudflare Worker caches the bundle with the Cloudflare Cache API. The native Rust server keeps an in-memory cache. Both refresh after `DOCS_REFRESH_SECONDS` and serve the last known good cache if a later refresh fails.
 
 ## Tools
 
-- `search_docs` — searches title, description, and Markdown content. All query terms must match. It defaults to English and accepts an optional `locale` filter.
+- `search_docs` — searches title, description, and Markdown content. All query terms must match. The native Rust server searches English documents by default and accepts an optional `locale` filter; the Cloudflare Worker searches its whole documentation index and does not expose a locale parameter. The optional `limit` defaults to 10. The Rust server clamps it to 1 through 20 documents, while the Worker accepts only whole-number limits in that range.
 - `fetch_doc` — returns one complete document by exact slug.
 - `list_sections` — lists all available documents and canonical URLs.
 
 ## Local development
 
+Install the repository's tracked pre-push checks once per clone:
+
 ```sh
+./scripts/install-hooks.sh
+```
+
+```sh
+npm ci
+npm test
+npm run dev
+```
+
+## Native Rust development
+
+To exercise the native Rust server independently, install `cargo-nextest` first if it is not already available. The native test command and the tracked pre-push hook both require it:
+
+```sh
+cargo install cargo-nextest --locked
+```
+
+```sh
+cargo fmt --all -- --check
 cargo nextest run --locked
+cargo clippy --locked --all-targets --all-features -- -D warnings
 cargo run
 ```
 
-The default local endpoints are:
+The Rust server listens on `http://127.0.0.1:8090` by default; set `DOCS_MCP_BIND` to use a different local address.
+
+Wrangler serves the Worker locally at `http://127.0.0.1:8787` by default. The available endpoints are:
 
 ```text
-GET  http://127.0.0.1:8090/health
-POST http://127.0.0.1:8090/mcp
+GET  http://127.0.0.1:8787/health
+POST http://127.0.0.1:8787/mcp
 ```
 
-Use a local or test HTTPS URL for the production-style source. The service accepts the source URL through `DOCS_INDEX_URL`; the configuration rejects non-HTTPS values when loaded from the environment.
+`/mcp` implements the MCP 2025-11-25 Streamable HTTP transport. It is stateless: every request carries its own protocol metadata and the service neither creates, persists, nor emits `Mcp-Session-Id` values. Incoming `Mcp-Session-Id` headers are ignored. Clients must accept both `application/json` and `text/event-stream` responses, and send the matching `MCP-Protocol-Version` header.
+
+The native Rust server supports only the MCP 2026-07-28 Streamable HTTP protocol version.
+
+The native Rust server requires `DOCS_INDEX_URL` to use an HTTPS endpoint. The Worker does not validate its optional `DOCS_INDEX_URL` binding, so configure that value as an HTTPS endpoint too. Rust tests that need a local mock source construct `Config` directly rather than setting this environment variable.
 
 ## Configuration
 
-| Variable | Default | Description |
-|---|---|---|
-| `DOCS_MCP_BIND` | `127.0.0.1:8090` | Listener address |
-| `DOCS_INDEX_URL` | `https://docs.fideslayer.com/docs-index.json` | Published docs bundle |
-| `DOCS_REFRESH_SECONDS` | `300` | Cache refresh interval |
+| Variable | Runtime | Default | Description |
+|---|---|---|---|
+| `DOCS_INDEX_URL` | Worker and Rust binary | `https://docs.fideslayer.com/docs-index.json` | Published docs bundle |
+| `DOCS_REFRESH_SECONDS` | Worker and Rust binary | `300` | Cache refresh interval in whole seconds; accepts values from `1` through `9007199254740` |
+| `MCP_ANALYTICS` | Worker | configured in `wrangler.jsonc` | Analytics Engine binding for operational telemetry |
+| `DOCS_MCP_BIND` | Rust binary | `127.0.0.1:8090` | Local HTTP bind address; the Worker does not read this variable |
+| `DOCS_MCP_ALLOWED_ORIGINS` | Rust binary | unset | Optional comma-separated extra browser origins allowed to call the native MCP endpoint. Each value must be an origin without a path or query; fragments are ignored during origin canonicalization and duplicates are ignored. |
 
-## Container
+The Worker uses only its Worker-specific bindings and `DOCS_INDEX_*` variables. The Rust binary derives the documentation site's browser origin automatically and accepts `DOCS_MCP_ALLOWED_ORIGINS` only when local development needs additional browsers to call its MCP endpoint; it does not change the docs index source.
 
-```sh
-docker build -t fideslayer-docs-mcp .
-docker run --rm -p 8090:8090 fideslayer-docs-mcp
-```
+## Observability
 
-See `DEPLOYMENT.md` for the hostname and routing contract.
+The native Rust server emits structured logs; set `RUST_LOG` to select its log
+filter (the default is `info`). Optional vendor-neutral tracing is enabled only
+when either standard OTLP endpoint variable is non-blank:
+
+- `OTEL_EXPORTER_OTLP_ENDPOINT`
+- `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`
+
+When tracing is enabled, spans are exported over OTLP/HTTP with a five-second
+exporter timeout. Leaving both variables unset or blank keeps trace export
+disabled while structured logs remain available.
+
+## Deployment
+
+The production service is a TypeScript Cloudflare Worker; it does not use a Docker image or container runtime. See `DEPLOYMENT.md` for the hostname and routing contract.
