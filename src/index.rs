@@ -531,7 +531,12 @@ mod tests {
 
     #[test]
     fn validation_rejects_nonempty_canonical_slugs_with_leading_or_trailing_whitespace() {
-        for canonical_slug in [" quickstart", "quickstart ", "\tquickstart\n"] {
+        for canonical_slug in [
+            " quickstart",
+            "quickstart ",
+            "\tquickstart\n",
+            "\u{2003}quickstart\u{2003}",
+        ] {
             let mut value = index();
             value.documents[0].canonical_slug = Some(canonical_slug.into());
             assert_eq!(
@@ -677,6 +682,15 @@ mod tests {
             "https://docs.fideslayer.com/quickstart/%zz",
             "https://docs.fideslayer.com/quickstart/?redirect=%zz",
             "https://docs.fideslayer.com/quickstart/#section%zz",
+            "https://docs.fideslayer.com/quickstart/%",
+            "https://docs.fideslayer.com/quickstart/%2",
+            "https://docs.fideslayer.com/quickstart/?redirect=%",
+            "https://docs.fideslayer.com/quickstart/?redirect=%2",
+            "https://docs.fideslayer.com/quickstart/#section%",
+            "https://docs.fideslayer.com/quickstart/#section%2",
+            "https://docs.fideslayer.com/quickstart/%20%",
+            "https://docs.fideslayer.com/quickstart/?redirect=%20%2",
+            "https://docs.fideslayer.com/quickstart/#section%20%zz",
         ] {
             let mut value = index();
             value.documents[0].url = url.into();
