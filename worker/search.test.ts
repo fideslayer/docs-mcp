@@ -134,6 +134,22 @@ test("limits matching documents while preserving index order", () => {
   );
 });
 
+test("applies the limit after filtering nonmatching documents", () => {
+  const nonmatching: Document = {
+    ...quickstart,
+    slug: "unrelated",
+    title: "Unrelated",
+    description: "No matching terms",
+    markdown: "Nothing relevant here.",
+  };
+  const documents = [nonmatching, quickstart, nonmatching, flows];
+
+  assert.deepEqual(
+    searchDocuments(documents, "flow", 2).map((document) => document.slug),
+    ["quickstart", "flows"],
+  );
+});
+
 test("a zero limit returns no documents", () => {
   assert.deepEqual(searchDocuments([quickstart], "flow", 0), []);
 });
