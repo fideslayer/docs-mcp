@@ -167,7 +167,7 @@ test("ignores an incoming MCP session header for the stateless transport", async
   assert.deepEqual(tracked, []);
 });
 
-test("rejects an out-of-range search limit before loading the docs index", async () => {
+test("rejects out-of-range search limits before loading the docs index", async () => {
   const tracked: Array<Promise<unknown>> = [];
   const context = {
     passThroughOnException() {},
@@ -175,29 +175,31 @@ test("rejects an out-of-range search limit before loading the docs index", async
       tracked.push(promise);
     },
   } as ExecutionContext;
-  const response = await worker.fetch(
-    new Request("https://docs.fideslayer.com/mcp", {
-      method: "POST",
-      headers: {
-        accept: "application/json, text/event-stream",
-        "content-type": "application/json",
-        "mcp-protocol-version": "2025-11-25",
-      },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: 2,
-        method: "tools/call",
-        params: { name: "search_docs", arguments: { query: "flow", limit: 0 } },
+  for (const limit of [0, 21]) {
+    const response = await worker.fetch(
+      new Request("https://docs.fideslayer.com/mcp", {
+        method: "POST",
+        headers: {
+          accept: "application/json, text/event-stream",
+          "content-type": "application/json",
+          "mcp-protocol-version": "2025-11-25",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 2,
+          method: "tools/call",
+          params: { name: "search_docs", arguments: { query: "flow", limit } },
+        }),
       }),
-    }),
-    {},
-    context,
-  );
+      {},
+      context,
+    );
 
-  assert.equal(response.status, 200);
-  assert.match(response.headers.get("content-type") ?? "", /^text\/event-stream/);
-  assert.match(await response.text(), /Invalid arguments/);
-  assert.deepEqual(tracked, []);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-type") ?? "", /^text\/event-stream/);
+    assert.match(await response.text(), /Invalid arguments/, `limit ${limit} must be rejected`);
+    assert.deepEqual(tracked, []);
+  }
 });
 
 test("rejects a fractional search limit before loading the docs index", async () => {
