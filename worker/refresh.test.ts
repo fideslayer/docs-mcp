@@ -74,8 +74,14 @@ test("accepts positive whole-second refresh intervals", () => {
   assert.equal(refreshSeconds(String(maxRefreshSeconds)), maxRefreshSeconds);
 });
 
+test("rejects the first refresh interval above the safe millisecond boundary", () => {
+  const firstUnsafeSeconds = Math.floor(Number.MAX_SAFE_INTEGER / 1000) + 1;
+
+  assert.throws(() => refreshSeconds(String(firstUnsafeSeconds)), /invalid DOCS_REFRESH_SECONDS/);
+});
+
 test("rejects refresh intervals that cannot produce safe cache-header milliseconds", () => {
-  for (const value of ["", "0", "-1", "1.5", "1e3", " 1 ", "NaN", "Infinity", "9007199254740991", "9007199254740992"]) {
+  for (const value of ["", "0", "-1", "+1", "1.5", "1e3", " 1 ", "١", "NaN", "Infinity", "9007199254740991", "9007199254740992"]) {
     assert.throws(() => refreshSeconds(value), /invalid DOCS_REFRESH_SECONDS/);
   }
 });
@@ -114,10 +120,37 @@ test("rejects blank, non-canonical, null, or non-string optional document locale
   }
 });
 
-test("rejects blank or non-canonical optional document canonical slugs before caching", () => {
-  for (const canonicalSlug of ["", " \t\n", " quickstart", "quickstart ", "\tquickstart\n", null, 42]) {
+test("rejects blank, non-canonical, or non-string optional document canonical slugs before caching", () => {
+  for (const canonicalSlug of ["", " \t\n", " quickstart", "quickstart ", "\tquickstart\n", null, 42, {}]) {
     assert.throws(
       () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, canonicalSlug }] }),
+      /docs index contains an invalid document/,
+    );
+  }
+});
+
+test("rejects Unicode whitespace around optional document canonical slugs before caching", () => {
+  for (const canonicalSlug of ["\u2003quickstart", "quickstart\u2003"]) {
+    assert.throws(
+      () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, canonicalSlug }] }),
+      /docs index contains an invalid document/,
+    );
+  }
+});
+
+test("rejects invisible-format characters around optional document canonical slugs before caching", () => {
+  for (const canonicalSlug of ["\u200Bquickstart", "quickstart\u200B", "\u2060quickstart", "quickstart\u2060"]) {
+    assert.throws(
+      () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, canonicalSlug }] }),
+      /docs index contains an invalid document/,
+    );
+  }
+});
+
+test("rejects invisible-format characters around document slugs before caching", () => {
+  for (const slug of ["\u200Bquickstart", "quickstart\u200B", "\u2060quickstart", "quickstart\u2060"]) {
+    assert.throws(
+      () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, slug }] }),
       /docs index contains an invalid document/,
     );
   }
@@ -181,9 +214,9 @@ test("rejects absent, non-string, or blank index metadata before caching", () =>
   }
 });
 
-test("rejects blank or non-string document fields used by Worker tools", () => {
+test("rejects blank, invisible-format-only, or non-string document fields used by Worker tools", () => {
   for (const field of ["title", "description", "url", "markdown"] as const) {
-    for (const value of [" \t\n", 42]) {
+    for (const value of [" \t\n", "\u200B", "\u2060", 42]) {
       assert.throws(
         () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, [field]: value }] }),
         /docs index contains an invalid document/,
@@ -241,6 +274,20 @@ test("rejects published document URLs that require URL normalization before cach
   }
 });
 
+test("accepts document URLs with lowercase percent-escape hex digits before caching", () => {
+  for (const url of [
+    "https://docs.fideslayer.com/quickstart/%7e",
+    "https://docs.fideslayer.com/quickstart/%2f",
+    "https://docs.fideslayer.com/quickstart/?redirect=%2f",
+    "https://docs.fideslayer.com/quickstart/#section%7eone",
+  ]) {
+    assert.equal(
+      validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, url }] }).documents[0].url,
+      url,
+    );
+  }
+});
+
 test("accepts a document with a nullable optional audience before it is cached", () => {
   const index = {
     schemaVersion: 1,
@@ -252,8 +299,8 @@ test("accepts a document with a nullable optional audience before it is cached",
   assert.equal(validateIndex(index), index);
 });
 
-test("rejects blank or non-string optional document audience", () => {
-  for (const audience of [" \t\n", 42]) {
+test("rejects blank, non-canonical, invisible-format-only, or non-string optional document audience", () => {
+  for (const audience of ["", " \t\n", " internal", "internal ", "\tinternal\n", "\u200B", "\u2060", 42]) {
     assert.throws(
       () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument, audience }] }),
       /docs index contains an invalid document/,
