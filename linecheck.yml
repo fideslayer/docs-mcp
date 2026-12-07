@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/tupe12334/linecheck/main/schema/linecheck.schema.json
+
+# Per-file line limits enforced in CI (https://github.com/tupe12334/linecheck).
+# Rules are first-match-wins, so the grandfathered files come first.
+rules:
+  # Existing files already past the 400-line error limit. Capped just above
+  # their current size so they cannot keep growing; lower these as they split.
+  - pattern: "src/index.rs"
+    warn: 200
+    error: 900
+    error_message: "Grandfathered file — split it instead of raising this cap"
+  - pattern: "src/state_tests.rs"
+    warn: 200
+    error: 850
+    error_message: "Grandfathered file — split it instead of raising this cap"
+  - pattern: "src/config.rs"
+    warn: 200
+    error: 450
+    error_message: "Grandfathered file — split it instead of raising this cap"
+  - pattern: "**/*.{rs,ts,mjs,sh}"
+    warn: 200
+    warn_message: "Getting long — consider splitting by responsibility"
+    error: 400
+    error_message: "Too large to review easily; split this file before merging"
+
+exclude:
+  - "target/**"
+  - "node_modules/**"
+  - ".wrangler/**"
+  - "worker-configuration.d.ts"
+  - "Cargo.lock"
+  - "package-lock.json"
+  - "**/*.md"
