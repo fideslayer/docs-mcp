@@ -23,6 +23,10 @@ jobs:
         run: rustup toolchain install 1.97.1 --profile minimal --component rustfmt,clippy && rustup default 1.97.1
       - name: Check formatting
         run: cargo fmt --all -- --check
+      - name: Install linecheck
+        run: cargo install --locked linecheck --version 1.2.1
+      - name: Check file line counts
+        run: linecheck .
       - name: Install nextest
         run: curl -LsSf https://get.nexte.st/latest/linux | tar zxf - -C "${CARGO_HOME:-$HOME/.cargo}/bin"
       - name: Run tests
