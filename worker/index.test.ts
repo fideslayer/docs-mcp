@@ -3,7 +3,10 @@ import test from "node:test";
 
 import worker from "./index.ts";
 
-test("returns the documented health contract without loading the docs index", async () => {
+test("returns the documented health contract without loading the docs index", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () => {
+    throw new Error("health checks must not fetch the docs index");
+  });
   const tracked: Array<Promise<unknown>> = [];
   const context = {
     passThroughOnException() {},
@@ -21,6 +24,7 @@ test("returns the documented health contract without loading the docs index", as
     service: "fideslayer-docs-mcp",
     status: "ok",
   });
+  assert.equal(fetch.mock.calls.length, 0);
   assert.deepEqual(tracked, []);
 });
 
