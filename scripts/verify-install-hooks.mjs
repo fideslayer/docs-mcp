@@ -4,8 +4,9 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
-const scriptPath = new URL("./install-hooks.sh", import.meta.url).pathname;
+const scriptPath = fileURLToPath(new URL("./install-hooks.sh", import.meta.url));
 
 test("install-hooks.sh points core.hooksPath at the tracked .githooks directory from a nested directory", () => {
   const repo = mkdtempSync(join(tmpdir(), "docs-mcp-install-hooks-"));
