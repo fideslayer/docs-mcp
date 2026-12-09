@@ -353,6 +353,28 @@ mod tests {
     }
 
     #[test]
+    fn gets_exact_slug_after_a_prefix_match() {
+        let mut value = index();
+        let mut extended = value.documents[0].clone();
+        extended.slug = "quickstart/advanced".into();
+        extended.title = "Advanced quickstart".into();
+        value.documents.insert(0, extended);
+
+        for (slug, title) in [
+            ("quickstart", "Quickstart"),
+            ("quickstart/advanced", "Advanced quickstart"),
+        ] {
+            assert_eq!(
+                value.get(slug).map(|document| document.title.as_str()),
+                Some(title)
+            );
+        }
+        for slug in ["quick", "quickstart/", " quickstart", "quickstart "] {
+            assert!(value.get(slug).is_none(), "unexpected match for {slug:?}");
+        }
+    }
+
+    #[test]
     fn search_filters_matching_documents_by_locale() {
         let mut value = index();
         value.documents.push(Document {
