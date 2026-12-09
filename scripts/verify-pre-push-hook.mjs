@@ -98,7 +98,7 @@ test("pre-push hook fails with an install message when cargo-deny is missing", (
       chmodSync(commandPath, 0o755);
     }
 
-    const result = spawnSync("sh", [hookPath.pathname], {
+    const result = spawnSync("sh", [fileURLToPath(hookPath)], {
       cwd: repo,
       encoding: "utf8",
       env: {
