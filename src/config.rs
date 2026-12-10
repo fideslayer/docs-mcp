@@ -156,7 +156,7 @@ mod tests {
     #[test]
     fn preserves_valid_docs_mcp_bind_addresses() {
         for value in ["127.0.0.1:8090", "[::1]:8091", "0.0.0.0:65535", "[::]:1"] {
-            let bind = bind_address(value.to_owned()).expect("valid bind address");
+            let bind = bind_address(value).expect("valid bind address");
             assert_eq!(bind.to_string(), value);
         }
     }

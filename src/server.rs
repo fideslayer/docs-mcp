@@ -195,7 +195,7 @@ mod tests {
             "next": null,
         });
         let result =
-            serde_json::to_value(success(payload.clone())).expect("tool result should serialize");
+            serde_json::to_value(success(&payload)).expect("tool result should serialize");
 
         assert_eq!(result["resultType"], "complete");
         assert_eq!(result["isError"], false);
