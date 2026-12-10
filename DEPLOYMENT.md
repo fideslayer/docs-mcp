@@ -42,7 +42,7 @@ Recorded event families are:
 - `document:search_result` for aggregate documentation-discovery review
 - `docs_index` cache hits, refreshes, stale-cache fallbacks, and errors
 
-Each data point uses `index1` for the event family, `blob1` for the fixed service identity, `blob2` for the outcome, and `blob3` only for a known public documentation slug returned by search. `double1`/`double2` hold duration and a context-specific value. Tool-call values are result counts or HTTP status; search-result values are one-based ranks. Raw queries, document contents, session IDs, user identifiers, and requested slugs are not recorded.
+Each data point uses `index1` for the event family, `blob1` for the fixed service identity, `blob2` for the outcome, and `blob3` only for a known public documentation slug, from a search result or an exact fetch request. `double1`/`double2` hold duration and a context-specific value. Tool-call values are result counts or HTTP status; search-result values are one-based ranks. Raw queries, document contents, session IDs, user identifiers, and unknown requested slugs are not recorded.
 
 ### Adoption review
 
