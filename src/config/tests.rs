@@ -85,6 +85,21 @@ fn accepts_case_insensitive_https_docs_index_urls() {
 }
 
 #[test]
+fn accepts_case_varied_https_scheme_and_canonicalizes_origin() {
+    for value in [
+        "HTTPS://docs.fideslayer.com/docs-index.json",
+        "Https://docs.fideslayer.com/docs-index.json",
+        "hTTpS://docs.fideslayer.com/docs-index.json",
+    ] {
+        let accepted = docs_index_url(value.to_owned()).expect("case-varied https accepted");
+        assert_eq!(accepted, value);
+
+        let origins = allowed_origins(&accepted, None).expect("origins resolved");
+        assert_eq!(origins, vec!["https://docs.fideslayer.com".to_owned()]);
+    }
+}
+
+#[test]
 fn rejects_docs_index_urls_with_user_info() {
     assert!(matches!(
         docs_index_url("https://reader:secret@docs.fideslayer.com/docs-index.json".to_owned()),
