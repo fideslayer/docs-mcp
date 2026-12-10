@@ -9,6 +9,7 @@ repository = "https://github.com/fideslayer/docs-mcp"
 readme = "README.md"
 
 [lints.clippy]
+needless_pass_by_value = "deny"
 uninlined_format_args = "deny"
 
 [dependencies]
