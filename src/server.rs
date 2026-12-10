@@ -70,7 +70,7 @@ impl DocsMcp {
             })
             .collect::<Vec<_>>();
         Ok(success(
-            json!({ "query": input.query, "documents": documents }),
+            &json!({ "query": input.query, "documents": documents }),
         ))
     }
 
@@ -88,7 +88,7 @@ impl DocsMcp {
             Err(error) => return Ok(failure(error)),
         };
         match index.get(&input.slug) {
-            Some(document) => Ok(success(json!(document))),
+            Some(document) => Ok(success(&json!(document))),
             None => Ok(failure(format!(
                 "documentation slug not found: {}",
                 input.slug
@@ -121,7 +121,7 @@ impl DocsMcp {
                 })
             })
             .collect::<Vec<_>>();
-        Ok(success(json!({ "documents": documents })))
+        Ok(success(&json!({ "documents": documents })))
     }
 }
 
@@ -136,7 +136,7 @@ fn search_limit(limit: Option<u8>) -> usize {
     limit.unwrap_or(10).clamp(1, 20) as usize
 }
 
-fn success(value: serde_json::Value) -> CallToolResult {
+fn success(value: &serde_json::Value) -> CallToolResult {
     CallToolResult::success(vec![ContentBlock::text(value.to_string())])
 }
 
@@ -194,8 +194,7 @@ mod tests {
             "documents": [{ "title": "שלום café", "markdown": "First line\n\"quoted\"" }],
             "next": null,
         });
-        let result =
-            serde_json::to_value(success(payload.clone())).expect("tool result should serialize");
+        let result = serde_json::to_value(success(&payload)).expect("tool result should serialize");
 
         assert_eq!(result["resultType"], "complete");
         assert_eq!(result["isError"], false);
