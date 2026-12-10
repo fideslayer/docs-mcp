@@ -62,6 +62,18 @@ WHERE timestamp >= NOW() - INTERVAL '30' DAY
 GROUP BY event, outcome
 ORDER BY calls DESC;
 
+-- Documentation requested with an exact fetch; only known slugs are recorded
+SELECT
+  blob3 AS document_slug,
+  SUM(_sample_interval) AS fetches
+FROM docs_mcp_analytics
+WHERE timestamp >= NOW() - INTERVAL '30' DAY
+  AND index1 = 'tool:fetch_doc'
+  AND blob2 = 'ok'
+  AND blob3 != ''
+GROUP BY document_slug
+ORDER BY fetches DESC;
+
 -- Documentation frequently surfaced by searches; lower rank means a stronger match
 SELECT
   blob3 AS document_slug,
