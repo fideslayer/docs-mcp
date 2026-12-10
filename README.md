@@ -79,7 +79,7 @@ The native Rust server requires `DOCS_INDEX_URL` to use an HTTPS endpoint. The W
 | `DOCS_MCP_BIND` | Rust binary | `127.0.0.1:8090` | Local HTTP bind address; the Worker does not read this variable |
 | `DOCS_MCP_ALLOWED_ORIGINS` | Rust binary | unset | Optional comma-separated extra browser origins allowed to call the native MCP endpoint. Each value must be an origin without a path or query; fragments are ignored during origin canonicalization and duplicates are ignored. |
 
-The Worker uses only its Worker-specific bindings and `DOCS_INDEX_*` variables. The Rust binary derives the documentation site's browser origin automatically and accepts `DOCS_MCP_ALLOWED_ORIGINS` only when local development needs additional browsers to call its MCP endpoint; it does not change the docs index source.
+The Worker uses `MCP_ANALYTICS`, `DOCS_INDEX_URL`, and `DOCS_REFRESH_SECONDS`. The Rust binary derives the documentation site's browser origin automatically and accepts `DOCS_MCP_ALLOWED_ORIGINS` only when local development needs additional browsers to call its MCP endpoint; it does not change the docs index source.
 
 ## Observability
 
