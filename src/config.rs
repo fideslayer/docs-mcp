@@ -154,6 +154,14 @@ mod tests {
     };
 
     #[test]
+    fn preserves_valid_docs_mcp_bind_addresses() {
+        for value in ["127.0.0.1:8090", "[::1]:8091", "0.0.0.0:65535", "[::]:1"] {
+            let bind = bind_address(value.to_owned()).expect("valid bind address");
+            assert_eq!(bind.to_string(), value);
+        }
+    }
+
+    #[test]
     fn rejects_invalid_docs_mcp_bind_addresses() {
         assert!(matches!(
             bind_address("not-an-address".to_owned()),
@@ -251,6 +259,14 @@ mod tests {
             docs_index_url("https://docs.fideslayer.com/docs-index.json#preview".to_owned()),
             Err(ConfigError::Invalid("DOCS_INDEX_URL", _))
         ));
+    }
+
+    #[test]
+    fn accepts_docs_index_urls_with_non_default_https_ports() {
+        assert_eq!(
+            docs_index_url("https://docs.fideslayer.com:8443/docs-index.json".to_owned()).unwrap(),
+            "https://docs.fideslayer.com:8443/docs-index.json"
+        );
     }
 
     #[test]

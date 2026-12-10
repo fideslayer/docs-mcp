@@ -33,6 +33,8 @@ test("requires all terms to match and returns matching documents", () => {
   assert.equal(results.length, 1);
   assert.equal(results[0].slug, "quickstart");
   assert.deepEqual(searchDocuments([quickstart], "missing", 10), []);
+  assert.deepEqual(searchDocuments([quickstart], "create missing", 10), []);
+  assert.deepEqual(searchDocuments([quickstart], "missing flow", 10), []);
 });
 
 test("splits query terms across repeated whitespace", () => {
@@ -76,6 +78,20 @@ test("matches all query terms when they occur in different searchable fields", (
   );
 });
 
+test("does not join adjacent searchable fields into a single query term", () => {
+  const document: Document = {
+    ...quickstart,
+    title: "alpha",
+    description: "beta",
+    markdown: "gamma",
+  };
+
+  for (const query of ["alphabeta", "betagamma"]) {
+    assert.deepEqual(searchDocuments([document], query, 10), [], query);
+  }
+  assert.equal(searchDocuments([document], "alpha beta gamma", 10).length, 1);
+});
+
 test("matches titles, descriptions, and markdown", () => {
   const titleMatch: Document = { ...quickstart, slug: "title-match", title: "Title-only phrase", description: "No match", markdown: "No match" };
   const descriptionMatch: Document = { ...quickstart, slug: "description-match", title: "No match", description: "Description-only phrase", markdown: "No match" };
@@ -100,6 +116,18 @@ test("matches case-insensitively", () => {
   assert.equal(results[0].slug, "quickstart");
 });
 
+test("does not search document slugs or URLs", () => {
+  const document: Document = {
+    ...quickstart,
+    slug: "slug-only-marker",
+    url: "https://docs.fideslayer.com/url-only-marker/",
+  };
+
+  for (const query of ["slug-only-marker", "url-only-marker"]) {
+    assert.deepEqual(searchDocuments([document], query, 10), []);
+  }
+});
+
 test("matches Unicode letters case-insensitively", () => {
   const results = searchDocuments([localizedQuickstart], "INICIO RÁPIDO", 10);
 
@@ -114,6 +142,22 @@ test("limits matching documents while preserving index order", () => {
     searchDocuments(documents, "flow", 1).map((document) => document.slug),
     ["quickstart"],
   );
+  assert.deepEqual(
+    searchDocuments(documents, "flow", 2).map((document) => document.slug),
+    ["quickstart", "flows"],
+  );
+});
+
+test("applies the limit after filtering nonmatching documents", () => {
+  const nonmatching: Document = {
+    ...quickstart,
+    slug: "unrelated",
+    title: "Unrelated",
+    description: "No matching terms",
+    markdown: "Nothing relevant here.",
+  };
+  const documents = [nonmatching, quickstart, nonmatching, flows];
+
   assert.deepEqual(
     searchDocuments(documents, "flow", 2).map((document) => document.slug),
     ["quickstart", "flows"],
@@ -145,6 +189,22 @@ test("returns result records independently from the cached documents", () => {
   results[0].title = "Changed by a caller";
 
   assert.equal(quickstart.title, "Quickstart");
+});
+
+test("preserves the cached document array across limited searches", () => {
+  const documents = [quickstart, flows];
+  const original = structuredClone(documents);
+
+  assert.deepEqual(
+    searchDocuments(documents, "flow", 1).map((document) => document.slug),
+    ["quickstart"],
+  );
+  assert.deepEqual(documents, original);
+  assert.deepEqual(
+    searchDocuments(documents, "review", 1).map((document) => document.slug),
+    ["flows"],
+  );
+  assert.deepEqual(documents, original);
 });
 
 test("preserves documentation URL query strings and fragments in search results", () => {

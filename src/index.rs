@@ -353,6 +353,28 @@ mod tests {
     }
 
     #[test]
+    fn gets_exact_slug_after_a_prefix_match() {
+        let mut value = index();
+        let mut extended = value.documents[0].clone();
+        extended.slug = "quickstart/advanced".into();
+        extended.title = "Advanced quickstart".into();
+        value.documents.insert(0, extended);
+
+        for (slug, title) in [
+            ("quickstart", "Quickstart"),
+            ("quickstart/advanced", "Advanced quickstart"),
+        ] {
+            assert_eq!(
+                value.get(slug).map(|document| document.title.as_str()),
+                Some(title)
+            );
+        }
+        for slug in ["quick", "quickstart/", " quickstart", "quickstart "] {
+            assert!(value.get(slug).is_none(), "unexpected match for {slug:?}");
+        }
+    }
+
+    #[test]
     fn search_filters_matching_documents_by_locale() {
         let mut value = index();
         value.documents.push(Document {
@@ -370,6 +392,19 @@ mod tests {
 
         assert_eq!(matches.len(), 1);
         assert_eq!(matches[0].slug, "demarrage");
+    }
+
+    #[test]
+    fn search_requires_an_exact_locale_match() {
+        let value = index();
+
+        assert_eq!(value.search("flow", 10, Some("en")).len(), 1);
+        for locale in ["e", "en-US", "EN", " en ", ""] {
+            assert!(
+                value.search("flow", 10, Some(locale)).is_empty(),
+                "unexpected match for locale {locale:?}"
+            );
+        }
     }
 
     #[test]
@@ -509,7 +544,12 @@ mod tests {
 
     #[test]
     fn validation_rejects_nonempty_canonical_slugs_with_leading_or_trailing_whitespace() {
-        for canonical_slug in [" quickstart", "quickstart ", "\tquickstart\n"] {
+        for canonical_slug in [
+            " quickstart",
+            "quickstart ",
+            "\tquickstart\n",
+            "\u{2003}quickstart\u{2003}",
+        ] {
             let mut value = index();
             value.documents[0].canonical_slug = Some(canonical_slug.into());
             assert_eq!(
@@ -655,6 +695,15 @@ mod tests {
             "https://docs.fideslayer.com/quickstart/%zz",
             "https://docs.fideslayer.com/quickstart/?redirect=%zz",
             "https://docs.fideslayer.com/quickstart/#section%zz",
+            "https://docs.fideslayer.com/quickstart/%",
+            "https://docs.fideslayer.com/quickstart/%2",
+            "https://docs.fideslayer.com/quickstart/?redirect=%",
+            "https://docs.fideslayer.com/quickstart/?redirect=%2",
+            "https://docs.fideslayer.com/quickstart/#section%",
+            "https://docs.fideslayer.com/quickstart/#section%2",
+            "https://docs.fideslayer.com/quickstart/%20%",
+            "https://docs.fideslayer.com/quickstart/?redirect=%20%2",
+            "https://docs.fideslayer.com/quickstart/#section%20%zz",
         ] {
             let mut value = index();
             value.documents[0].url = url.into();

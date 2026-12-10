@@ -74,6 +74,12 @@ test("accepts positive whole-second refresh intervals", () => {
   assert.equal(refreshSeconds(String(maxRefreshSeconds)), maxRefreshSeconds);
 });
 
+test("rejects the first refresh interval above the safe millisecond boundary", () => {
+  const firstUnsafeSeconds = Math.floor(Number.MAX_SAFE_INTEGER / 1000) + 1;
+
+  assert.throws(() => refreshSeconds(String(firstUnsafeSeconds)), /invalid DOCS_REFRESH_SECONDS/);
+});
+
 test("rejects refresh intervals that cannot produce safe cache-header milliseconds", () => {
   for (const value of ["", "0", "-1", "+1", "1.5", "1e3", " 1 ", "١", "NaN", "Infinity", "9007199254740991", "9007199254740992"]) {
     assert.throws(() => refreshSeconds(value), /invalid DOCS_REFRESH_SECONDS/);
@@ -178,6 +184,22 @@ test("rejects duplicate slugs from distinct documents before caching the docs in
   );
 });
 
+test("rejects non-adjacent duplicate slugs before caching the docs index", () => {
+  assert.throws(
+    () => validateIndex({
+      schemaVersion: 1,
+      generatedAt: "now",
+      source: "test",
+      documents: [
+        validDocument,
+        { ...validDocument, slug: "flows" },
+        { ...validDocument, title: "Updated quickstart" },
+      ],
+    }),
+    /docs index contains a duplicate slug: quickstart/,
+  );
+});
+
 test("rejects duplicate slugs across localized documents before caching the docs index", () => {
   assert.throws(
     () => validateIndex({
@@ -188,6 +210,23 @@ test("rejects duplicate slugs across localized documents before caching the docs
     }),
     /docs index contains a duplicate slug: quickstart/,
   );
+});
+
+test("rejects invalid documents at every position before caching", () => {
+  const documents = [validDocument, { ...validDocument, slug: "flows" }, { ...validDocument, slug: "runs" }];
+  const index = { schemaVersion: 1, generatedAt: "now", source: "test", documents };
+
+  assert.equal(validateIndex(index), index);
+  for (const invalidPosition of documents.keys()) {
+    assert.throws(
+      () => validateIndex({
+        ...index,
+        documents: documents.map((document, position) => position === invalidPosition ? { ...document, markdown: "" } : document),
+      }),
+      /docs index contains an invalid document/,
+      `invalid document at position ${invalidPosition} must be rejected`,
+    );
+  }
 });
 
 test("rejects absent or non-array document collections before caching", () => {
