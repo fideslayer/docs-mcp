@@ -10,7 +10,7 @@
     "test:ci-actions": "node --test scripts/verify-ci-action-versions.mjs",
     "test:install-hooks": "node --test scripts/verify-install-hooks.mjs scripts/verify-hook-paths.mjs",
     "test:pre-push-hook": "node --test scripts/verify-pre-push-hook.mjs",
-    "test:worker-config": "node --experimental-strip-types --test worker/cache.test.ts worker/index.test.ts worker/refresh.test.ts worker/search.test.ts"
+    "test:worker-config": "node --experimental-strip-types --test worker/cache.test.ts worker/index.test.ts worker/index-mcp-prefix.test.ts worker/refresh.test.ts worker/search.test.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",
