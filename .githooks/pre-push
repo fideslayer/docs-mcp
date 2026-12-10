@@ -11,6 +11,8 @@ printf '%s\n' '→ cargo nextest run --locked'
 cargo nextest run --locked
 printf '%s\n' '→ cargo clippy --locked --all-targets --all-features -- -D warnings'
 cargo clippy --locked --all-targets --all-features -- -D warnings
+printf '%s\n' "→ RUSTDOCFLAGS='-D warnings' cargo doc --locked --no-deps --document-private-items"
+RUSTDOCFLAGS='-D warnings' cargo doc --locked --no-deps --document-private-items
 
 printf '%s\n' '→ cargo deny check advisories'
 if ! command -v cargo-deny >/dev/null 2>&1; then
