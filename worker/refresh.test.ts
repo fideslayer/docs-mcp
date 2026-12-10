@@ -4,6 +4,9 @@ import test from "node:test";
 import { validateIndex } from "./index-validation.ts";
 import { refreshSeconds } from "./refresh.ts";
 
+// Largest refresh interval whose millisecond value stays a safe integer.
+const maxSafeRefreshSeconds = Math.floor(Number.MAX_SAFE_INTEGER / 1000);
+
 const validDocument = {
   slug: "quickstart",
   title: "Quickstart",
@@ -70,18 +73,12 @@ test("uses the documented default refresh interval", () => {
 test("accepts positive whole-second refresh intervals", () => {
   assert.equal(refreshSeconds("1"), 1);
   assert.equal(refreshSeconds("300"), 300);
-  const maxRefreshSeconds = Math.floor(Number.MAX_SAFE_INTEGER / 1000);
-  assert.equal(refreshSeconds(String(maxRefreshSeconds)), maxRefreshSeconds);
-});
-
-test("rejects the first refresh interval above the safe millisecond boundary", () => {
-  const firstUnsafeSeconds = Math.floor(Number.MAX_SAFE_INTEGER / 1000) + 1;
-
-  assert.throws(() => refreshSeconds(String(firstUnsafeSeconds)), /invalid DOCS_REFRESH_SECONDS/);
+  assert.equal(refreshSeconds(String(maxSafeRefreshSeconds)), maxSafeRefreshSeconds);
 });
 
 test("rejects refresh intervals that cannot produce safe cache-header milliseconds", () => {
-  for (const value of ["", "0", "-1", "+1", "1.5", "1e3", " 1 ", "١", "NaN", "Infinity", "9007199254740991", "9007199254740992"]) {
+  // "9007199254741" is the first interval above the safe millisecond boundary.
+  for (const value of ["", "0", "-1", "+1", "1.5", "1e3", " 1 ", "١", "NaN", "Infinity", "9007199254740991", "9007199254740992", "9007199254741"]) {
     assert.throws(() => refreshSeconds(value), /invalid DOCS_REFRESH_SECONDS/);
   }
 });

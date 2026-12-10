@@ -37,6 +37,16 @@ test("requires all terms to match and returns matching documents", () => {
   assert.deepEqual(searchDocuments([quickstart], "missing flow", 10), []);
 });
 
+test("requires all terms to match across several documents", () => {
+  const documents = [quickstart, flows];
+
+  assert.deepEqual(
+    searchDocuments(documents, "review flow", 10).map((result) => result.slug),
+    ["flows"],
+  );
+  assert.deepEqual(searchDocuments(documents, "create review", 10), [], "terms split across two documents must not match");
+});
+
 test("splits query terms across repeated whitespace", () => {
   const results = searchDocuments([quickstart], "create\t  flow\n", 10);
 
@@ -134,6 +144,7 @@ test("matches case-insensitively", () => {
   assert.equal(results[0].slug, "quickstart");
 });
 
+// README: search_docs searches title, description, and Markdown content only.
 test("does not search document slugs or URLs", () => {
   const document: Document = {
     ...quickstart,
@@ -141,8 +152,11 @@ test("does not search document slugs or URLs", () => {
     url: "https://docs.fideslayer.com/url-only-marker/",
   };
 
-  for (const query of ["slug-only-marker", "url-only-marker"]) {
-    assert.deepEqual(searchDocuments([document], query, 10), []);
+  for (const [field, query] of [
+    ["slug", "slug-only-marker"],
+    ["url", "url-only-marker"],
+  ]) {
+    assert.deepEqual(searchDocuments([document], query, 10), [], `${field} must not be searched`);
   }
 });
 
@@ -172,6 +186,7 @@ test("applies the limit after filtering nonmatching documents", () => {
     slug: "unrelated",
     title: "Unrelated",
     description: "No matching terms",
+    url: "https://docs.fideslayer.com/unrelated/",
     markdown: "Nothing relevant here.",
   };
   const documents = [nonmatching, quickstart, nonmatching, flows];
@@ -179,6 +194,10 @@ test("applies the limit after filtering nonmatching documents", () => {
   assert.deepEqual(
     searchDocuments(documents, "flow", 2).map((document) => document.slug),
     ["quickstart", "flows"],
+  );
+  assert.deepEqual(
+    searchDocuments(documents, "flow", 1).map((document) => document.slug),
+    ["quickstart"],
   );
 });
 

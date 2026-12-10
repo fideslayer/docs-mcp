@@ -485,6 +485,20 @@ mod tests {
     }
 
     #[test]
+    fn search_does_not_match_slugs_or_urls() {
+        let mut value = index();
+        value.documents[0].slug = "slug-only-marker".into();
+        value.documents[0].url = "https://docs.fideslayer.com/url-only-marker/".into();
+
+        for (field, query) in [("slug", "slug-only-marker"), ("url", "url-only-marker")] {
+            assert!(
+                value.search(query, 10, Some("en")).is_empty(),
+                "{field} must not be searched"
+            );
+        }
+    }
+
+    #[test]
     fn validation_rejects_unknown_schema() {
         let mut value = index();
         value.schema_version = 2;
@@ -704,12 +718,16 @@ mod tests {
             "https://docs.fideslayer.com/quickstart/%20%",
             "https://docs.fideslayer.com/quickstart/?redirect=%20%2",
             "https://docs.fideslayer.com/quickstart/#section%20%zz",
+            "https://docs.fideslayer.com/quickstart/%2zguide/",
+            "https://docs.fideslayer.com/quickstart/?redirect=%2z&next=/flows",
+            "https://docs.fideslayer.com/quickstart/#section%2zone",
         ] {
             let mut value = index();
             value.documents[0].url = url.into();
             assert_eq!(
                 value.validate().unwrap_err(),
-                "docs index contains an invalid document URL"
+                "docs index contains an invalid document URL",
+                "one-digit escape mid-string must be rejected: {url}"
             );
         }
     }
