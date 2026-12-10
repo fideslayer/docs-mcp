@@ -54,9 +54,45 @@ function searchRequest(): Request {
   });
 }
 
-test("refreshes a cached index whose timestamp is invalid", async (t) => {
+test("refreshes cached documents at the configured expiry boundary", async (t) => {
+  const now = 1_800_000_000_000;
+  for (const age of [999, 1000, 1001]) {
+    await t.test(`cache age ${age}ms`, async (t) => {
+      const cachesBeforeTest = Object.getOwnPropertyDescriptor(globalThis, "caches");
+      t.after(() => {
+        if (cachesBeforeTest) Object.defineProperty(globalThis, "caches", cachesBeforeTest);
+        else Reflect.deleteProperty(globalThis, "caches");
+      });
+      t.mock.method(Date, "now", () => now);
+      Object.defineProperty(globalThis, "caches", {
+        configurable: true,
+        value: {
+          default: {
+            async match() {
+              return new Response(JSON.stringify(staleIndex), {
+                headers: { "x-docs-fetched-at": String(now - age) },
+              });
+            },
+            async put() {},
+          },
+        },
+      });
+      const fetch = t.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify(freshIndex)));
+
+      const response = await worker.fetch(searchRequest(), { DOCS_REFRESH_SECONDS: "1" }, context());
+      const body = await response.text();
+
+      assert.equal(response.status, 200);
+      assert.equal(fetch.mock.calls.length, age < 1000 ? 0 : 1, body);
+      assert.match(body, age < 1000 ? /Stale document/ : /Fresh document/);
+      assert.doesNotMatch(body, age < 1000 ? /Fresh document/ : /Stale document/);
+    });
+  }
+});
+
+test("refreshes a cached index whose timestamp is unusable", async (t) => {
   const cachesBeforeTest = globalThis.caches;
-  for (const timestamp of ["Infinity", "not-a-number"]) {
+  for (const timestamp of ["Infinity", "not-a-number", String(Date.now() + 301_000)]) {
     await t.test(timestamp, async () => {
       const cache = {
         async match() {
@@ -82,6 +118,64 @@ test("refreshes a cached index whose timestamp is invalid", async (t) => {
     });
   }
   t.after(() => Object.defineProperty(globalThis, "caches", { configurable: true, value: cachesBeforeTest }));
+});
+
+test("serves a fresh docs index when the cache lookup fails", async (t) => {
+  const cachesBeforeTest = globalThis.caches;
+  const cache = {
+    async match() {
+      throw new Error("cache unavailable");
+    },
+    async put() {},
+  };
+  Object.defineProperty(globalThis, "caches", {
+    configurable: true,
+    value: { default: cache },
+  });
+  t.after(() => Object.defineProperty(globalThis, "caches", { configurable: true, value: cachesBeforeTest }));
+
+  const error = t.mock.method(console, "error", () => {});
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify(freshIndex)));
+
+  const response = await worker.fetch(searchRequest(), {}, context());
+  const body = await response.text();
+
+  assert.equal(response.status, 200);
+  assert.equal(fetch.mock.calls.length, 1, body);
+  assert.match(body, /Fresh document/);
+  assert.equal(error.mock.calls.length, 1);
+  assert.equal(error.mock.calls[0].arguments[0], "docs index cache lookup failed");
+  assert.ok(error.mock.calls[0].arguments[1] instanceof Error);
+});
+
+test("refreshes a fresh cached index when its body is malformed", async (t) => {
+  const cachesBeforeTest = globalThis.caches;
+  const cache = {
+    async match() {
+      return new Response("{", {
+        headers: { "x-docs-fetched-at": String(Date.now()) },
+      });
+    },
+    async put() {},
+  };
+  Object.defineProperty(globalThis, "caches", {
+    configurable: true,
+    value: { default: cache },
+  });
+  t.after(() => Object.defineProperty(globalThis, "caches", { configurable: true, value: cachesBeforeTest }));
+
+  const error = t.mock.method(console, "error", () => {});
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify(freshIndex)));
+
+  const response = await worker.fetch(searchRequest(), {}, context());
+  const body = await response.text();
+
+  assert.equal(response.status, 200);
+  assert.equal(fetch.mock.calls.length, 1, body);
+  assert.match(body, /Fresh document/);
+  assert.equal(error.mock.calls.length, 1);
+  assert.equal(error.mock.calls[0].arguments[0], "docs index cached value is invalid");
+  assert.ok(error.mock.calls[0].arguments[1] instanceof Error);
 });
 
 test("serves a freshly fetched index when writing it to the cache fails", async (t) => {

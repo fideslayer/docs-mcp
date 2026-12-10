@@ -3,7 +3,10 @@ import test from "node:test";
 
 import worker from "./index.ts";
 
-test("returns the documented health contract without loading the docs index", async () => {
+test("returns the documented health contract without loading the docs index", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () => {
+    throw new Error("health checks must not fetch the docs index");
+  });
   const tracked: Array<Promise<unknown>> = [];
   const context = {
     passThroughOnException() {},
@@ -21,6 +24,7 @@ test("returns the documented health contract without loading the docs index", as
     service: "fideslayer-docs-mcp",
     status: "ok",
   });
+  assert.equal(fetch.mock.calls.length, 0);
   assert.deepEqual(tracked, []);
 });
 
@@ -98,7 +102,7 @@ test("accepts a documented MCP initialization request", async () => {
   assert.deepEqual(tracked, []);
 });
 
-test("rejects an out-of-range search limit before loading the docs index", async () => {
+test("advertises every docs tool as read-only without loading the docs index", async () => {
   const tracked: Array<Promise<unknown>> = [];
   const context = {
     passThroughOnException() {},
@@ -114,11 +118,46 @@ test("rejects an out-of-range search limit before loading the docs index", async
         "content-type": "application/json",
         "mcp-protocol-version": "2025-11-25",
       },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+    }),
+    {},
+    context,
+  );
+
+  assert.equal(response.status, 200);
+  const data = (await response.text()).split("\n").find((line) => line.startsWith("data: "));
+  const tools = JSON.parse(data!.slice("data: ".length)).result.tools as Array<{ name: string; annotations?: { readOnlyHint?: boolean } }>;
+  assert.deepEqual(tools.map((tool) => tool.name).sort(), ["fetch_doc", "list_sections", "search_docs"]);
+  for (const tool of tools) assert.equal(tool.annotations?.readOnlyHint, true, `${tool.name} must be annotated read-only`);
+  assert.deepEqual(tracked, []);
+});
+
+test("ignores an incoming MCP session header for the stateless transport", async () => {
+  const tracked: Array<Promise<unknown>> = [];
+  const context = {
+    passThroughOnException() {},
+    waitUntil(promise: Promise<unknown>) {
+      tracked.push(promise);
+    },
+  } as ExecutionContext;
+  const response = await worker.fetch(
+    new Request("https://docs.fideslayer.com/mcp", {
+      method: "POST",
+      headers: {
+        accept: "application/json, text/event-stream",
+        "content-type": "application/json",
+        "mcp-protocol-version": "2025-11-25",
+        "mcp-session-id": "client-provided-session",
+      },
       body: JSON.stringify({
         jsonrpc: "2.0",
         id: 2,
-        method: "tools/call",
-        params: { name: "search_docs", arguments: { query: "flow", limit: 0 } },
+        method: "initialize",
+        params: {
+          protocolVersion: "2025-11-25",
+          capabilities: {},
+          clientInfo: { name: "docs-mcp-test", version: "1.0.0" },
+        },
       }),
     }),
     {},
@@ -127,8 +166,44 @@ test("rejects an out-of-range search limit before loading the docs index", async
 
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/event-stream/);
-  assert.match(await response.text(), /Invalid arguments/);
+  assert.equal(response.headers.get("mcp-session-id"), null);
+  assert.match(await response.text(), /"protocolVersion":"2025-11-25"/);
   assert.deepEqual(tracked, []);
+});
+
+test("rejects out-of-range search limits before loading the docs index", async () => {
+  const tracked: Array<Promise<unknown>> = [];
+  const context = {
+    passThroughOnException() {},
+    waitUntil(promise: Promise<unknown>) {
+      tracked.push(promise);
+    },
+  } as ExecutionContext;
+  for (const limit of [0, 21]) {
+    const response = await worker.fetch(
+      new Request("https://docs.fideslayer.com/mcp", {
+        method: "POST",
+        headers: {
+          accept: "application/json, text/event-stream",
+          "content-type": "application/json",
+          "mcp-protocol-version": "2025-11-25",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 2,
+          method: "tools/call",
+          params: { name: "search_docs", arguments: { query: "flow", limit } },
+        }),
+      }),
+      {},
+      context,
+    );
+
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-type") ?? "", /^text\/event-stream/);
+    assert.match(await response.text(), /Invalid arguments/, `limit ${limit} must be rejected`);
+    assert.deepEqual(tracked, []);
+  }
 });
 
 test("rejects a fractional search limit before loading the docs index", async () => {

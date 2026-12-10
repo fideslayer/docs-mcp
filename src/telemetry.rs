@@ -110,9 +110,31 @@ mod tests {
     }
 
     #[test]
+    fn disables_otlp_when_endpoint_variables_are_unicode_whitespace_only() {
+        for endpoint in ["\u{00A0}", "\u{2003}", "\u{202F}", "\u{3000}"] {
+            for configured_key in [
+                "OTEL_EXPORTER_OTLP_ENDPOINT",
+                "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT",
+            ] {
+                assert!(
+                    !otlp_enabled_with(|key| { (key == configured_key).then(|| endpoint.into()) }),
+                    "{configured_key} must treat {endpoint:?} as blank"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn disables_otlp_when_endpoint_variables_are_invisible_only() {
         assert!(!otlp_enabled_with(|_| Some(
             "\u{200B}\u{200C}\u{200D}\u{2060}\u{FEFF}".into()
+        )));
+    }
+
+    #[test]
+    fn disables_otlp_when_endpoint_variables_mix_whitespace_and_invisible_characters() {
+        assert!(!otlp_enabled_with(|_| Some(
+            " \t\n\u{200B}\u{200C}\u{200D}\u{2060}\u{FEFF}\r".into()
         )));
     }
 

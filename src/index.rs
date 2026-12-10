@@ -49,21 +49,21 @@ impl DocsIndex {
             if !is_non_blank(&document.slug) {
                 return Err("docs index contains an empty slug".into());
             }
-            if document.slug != document.slug.trim() {
+            if !is_canonical(&document.slug) {
                 return Err("docs index contains a non-canonical slug".into());
             }
             if let Some(canonical_slug) = &document.canonical_slug {
                 if !is_non_blank(canonical_slug) {
                     return Err("docs index contains an empty canonical slug".into());
                 }
-                if canonical_slug != canonical_slug.trim() {
+                if !is_canonical(canonical_slug) {
                     return Err("docs index contains a non-canonical canonical slug".into());
                 }
             }
             if !is_non_blank(&document.locale) {
                 return Err("docs index contains an empty locale".into());
             }
-            if document.locale != document.locale.trim() {
+            if !is_canonical(&document.locale) {
                 return Err("docs index contains a non-canonical locale".into());
             }
             if [
@@ -83,6 +83,13 @@ impl DocsIndex {
                 .is_some_and(|audience| !is_non_blank(audience))
             {
                 return Err("docs index contains an empty audience".into());
+            }
+            if document
+                .audience
+                .as_deref()
+                .is_some_and(|audience| audience != audience.trim())
+            {
+                return Err("docs index contains a non-canonical document audience".into());
             }
             if !is_safe_document_url(&document.url) {
                 return Err("docs index contains an invalid document URL".into());
@@ -129,6 +136,13 @@ fn is_non_blank(value: &str) -> bool {
     value.chars().any(|character| {
         !character.is_whitespace() && !matches!(character, '\u{200B}' | '\u{2060}')
     })
+}
+
+fn is_canonical(value: &str) -> bool {
+    value
+        == value.trim_matches(|character: char| {
+            character.is_whitespace() || matches!(character, '\u{200B}' | '\u{2060}')
+        })
 }
 
 fn is_safe_document_url(value: &str) -> bool {
@@ -339,6 +353,28 @@ mod tests {
     }
 
     #[test]
+    fn gets_exact_slug_after_a_prefix_match() {
+        let mut value = index();
+        let mut extended = value.documents[0].clone();
+        extended.slug = "quickstart/advanced".into();
+        extended.title = "Advanced quickstart".into();
+        value.documents.insert(0, extended);
+
+        for (slug, title) in [
+            ("quickstart", "Quickstart"),
+            ("quickstart/advanced", "Advanced quickstart"),
+        ] {
+            assert_eq!(
+                value.get(slug).map(|document| document.title.as_str()),
+                Some(title)
+            );
+        }
+        for slug in ["quick", "quickstart/", " quickstart", "quickstart "] {
+            assert!(value.get(slug).is_none(), "unexpected match for {slug:?}");
+        }
+    }
+
+    #[test]
     fn search_filters_matching_documents_by_locale() {
         let mut value = index();
         value.documents.push(Document {
@@ -356,6 +392,19 @@ mod tests {
 
         assert_eq!(matches.len(), 1);
         assert_eq!(matches[0].slug, "demarrage");
+    }
+
+    #[test]
+    fn search_requires_an_exact_locale_match() {
+        let value = index();
+
+        assert_eq!(value.search("flow", 10, Some("en")).len(), 1);
+        for locale in ["e", "en-US", "EN", " en ", ""] {
+            assert!(
+                value.search("flow", 10, Some(locale)).is_empty(),
+                "unexpected match for locale {locale:?}"
+            );
+        }
     }
 
     #[test]
@@ -495,7 +544,12 @@ mod tests {
 
     #[test]
     fn validation_rejects_nonempty_canonical_slugs_with_leading_or_trailing_whitespace() {
-        for canonical_slug in [" quickstart", "quickstart ", "\tquickstart\n"] {
+        for canonical_slug in [
+            " quickstart",
+            "quickstart ",
+            "\tquickstart\n",
+            "\u{2003}quickstart\u{2003}",
+        ] {
             let mut value = index();
             value.documents[0].canonical_slug = Some(canonical_slug.into());
             assert_eq!(
@@ -537,6 +591,50 @@ mod tests {
             assert_eq!(
                 value.validate().unwrap_err(),
                 "docs index contains an empty audience"
+            );
+        }
+    }
+
+    #[test]
+    fn validation_rejects_document_audiences_with_leading_or_trailing_whitespace() {
+        for audience in [" internal", "internal ", "\tinternal\n"] {
+            let mut value = index();
+            value.documents[0].audience = Some(audience.into());
+
+            assert_eq!(
+                value.validate().unwrap_err(),
+                "docs index contains a non-canonical document audience"
+            );
+        }
+    }
+
+    #[test]
+    fn validation_rejects_canonical_fields_with_leading_or_trailing_invisible_format_characters() {
+        for value in [
+            "\u{200B}quickstart",
+            "quickstart\u{200B}",
+            "\u{2060}quickstart",
+            "quickstart\u{2060}",
+        ] {
+            let mut slug = index();
+            slug.documents[0].slug = value.into();
+            assert_eq!(
+                slug.validate().unwrap_err(),
+                "docs index contains a non-canonical slug"
+            );
+
+            let mut canonical_slug = index();
+            canonical_slug.documents[0].canonical_slug = Some(value.into());
+            assert_eq!(
+                canonical_slug.validate().unwrap_err(),
+                "docs index contains a non-canonical canonical slug"
+            );
+
+            let mut locale = index();
+            locale.documents[0].locale = value.into();
+            assert_eq!(
+                locale.validate().unwrap_err(),
+                "docs index contains a non-canonical locale"
             );
         }
     }
@@ -597,6 +695,15 @@ mod tests {
             "https://docs.fideslayer.com/quickstart/%zz",
             "https://docs.fideslayer.com/quickstart/?redirect=%zz",
             "https://docs.fideslayer.com/quickstart/#section%zz",
+            "https://docs.fideslayer.com/quickstart/%",
+            "https://docs.fideslayer.com/quickstart/%2",
+            "https://docs.fideslayer.com/quickstart/?redirect=%",
+            "https://docs.fideslayer.com/quickstart/?redirect=%2",
+            "https://docs.fideslayer.com/quickstart/#section%",
+            "https://docs.fideslayer.com/quickstart/#section%2",
+            "https://docs.fideslayer.com/quickstart/%20%",
+            "https://docs.fideslayer.com/quickstart/?redirect=%20%2",
+            "https://docs.fideslayer.com/quickstart/#section%20%zz",
         ] {
             let mut value = index();
             value.documents[0].url = url.into();
