@@ -11,6 +11,16 @@ printf '%s\n' '→ cargo nextest run --locked'
 cargo nextest run --locked
 printf '%s\n' '→ cargo clippy --locked --all-targets --all-features -- -D warnings'
 cargo clippy --locked --all-targets --all-features -- -D warnings
+printf '%s\n' "→ RUSTDOCFLAGS='-D warnings' cargo doc --locked --no-deps --document-private-items"
+RUSTDOCFLAGS='-D warnings' cargo doc --locked --no-deps --document-private-items
+
+printf '%s\n' '→ cargo deny check advisories'
+if ! command -v cargo-deny >/dev/null 2>&1; then
+  printf '%s\n' 'cargo-deny is not installed. Install it with: cargo install cargo-deny --locked' >&2
+  exit 1
+fi
+cargo deny check advisories
+
 printf '%s\n' 'Running Worker pre-push validation...'
 if [ ! -d node_modules ]; then
     printf '%s\n' '→ npm ci'
@@ -18,4 +28,7 @@ if [ ! -d node_modules ]; then
 fi
 printf '%s\n' '→ npm run typecheck'
 npm run typecheck
+printf '%s\n' '→ npm test'
+npm test
+
 printf '%s\n' 'Pre-push validation passed.'

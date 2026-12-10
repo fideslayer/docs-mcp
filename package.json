@@ -5,14 +5,23 @@
   "scripts": {
     "deploy": "wrangler deploy",
     "dev": "wrangler dev",
-    "typecheck": "wrangler types && tsc --noEmit"
+    "typecheck": "wrangler types && tsc --noEmit",
+    "test": "npm run typecheck && npm run test:worker-config && npm run test:ci-actions && npm run test:pre-push-hook && npm run test:install-hooks",
+    "test:ci-actions": "node --test scripts/verify-ci-action-versions.mjs",
+    "test:install-hooks": "node --test scripts/verify-install-hooks.mjs scripts/verify-hook-paths.mjs",
+    "test:pre-push-hook": "node --test scripts/verify-pre-push-hook.mjs",
+    "test:worker-config": "node --experimental-strip-types --test worker/cache.test.ts worker/index.test.ts worker/refresh.test.ts worker/search.test.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",
     "zod": "^4.1.12"
   },
+  "overrides": {
+    "hono": "^4.13.7"
+  },
   "devDependencies": {
+    "@types/node": "^26.5.0",
     "typescript": "^5.9.2",
-    "wrangler": "^4.119.0"
+    "wrangler": "^4.131.2"
   }
 }
