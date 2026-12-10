@@ -194,8 +194,7 @@ mod tests {
             "documents": [{ "title": "שלום café", "markdown": "First line\n\"quoted\"" }],
             "next": null,
         });
-        let result =
-            serde_json::to_value(success(&payload)).expect("tool result should serialize");
+        let result = serde_json::to_value(success(&payload)).expect("tool result should serialize");
 
         assert_eq!(result["resultType"], "complete");
         assert_eq!(result["isError"], false);
