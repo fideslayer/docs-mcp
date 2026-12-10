@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -107,6 +107,8 @@ test("pre-push hook fails with an install message when cargo-deny is missing", (
   try {
     execFileSync("git", ["init", "--quiet"], { cwd: repo, env: fixtureEnvironment });
     mkdirSync(binDirectory);
+    // shortcut: links only git, since git lives outside /usr/bin and /bin on NixOS
+    symlinkSync(execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim(), join(binDirectory, "git"));
     for (const command of ["cargo", "npm"]) {
       const commandPath = join(binDirectory, command);
       writeFileSync(commandPath, commandStub);
