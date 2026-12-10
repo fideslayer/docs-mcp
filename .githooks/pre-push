@@ -22,6 +22,12 @@ fi
 cargo deny check advisories
 
 printf '%s\n' 'Running Worker pre-push validation...'
+if [ ! -d node_modules ]; then
+    printf '%s\n' '→ npm ci'
+    npm ci
+fi
+printf '%s\n' '→ npm run typecheck'
+npm run typecheck
 printf '%s\n' '→ npm test'
 npm test
 
