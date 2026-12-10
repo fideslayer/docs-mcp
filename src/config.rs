@@ -21,7 +21,7 @@ pub enum ConfigError {
 impl Config {
     pub fn from_env() -> Result<Self, ConfigError> {
         let bind =
-            bind_address(env::var("DOCS_MCP_BIND").unwrap_or_else(|_| "127.0.0.1:8090".into()))?;
+            bind_address(&env::var("DOCS_MCP_BIND").unwrap_or_else(|_| "127.0.0.1:8090".into()))?;
         let docs_index_url = docs_index_url(
             env::var("DOCS_INDEX_URL")
                 .unwrap_or_else(|_| "https://docs.fideslayer.com/docs-index.json".into()),
@@ -29,7 +29,7 @@ impl Config {
         let configured_origins = env::var("DOCS_MCP_ALLOWED_ORIGINS").ok();
         let allowed_origins = allowed_origins(&docs_index_url, configured_origins.as_deref())?;
         let refresh_interval =
-            refresh_interval(env::var("DOCS_REFRESH_SECONDS").unwrap_or_else(|_| "300".into()))?;
+            refresh_interval(&env::var("DOCS_REFRESH_SECONDS").unwrap_or_else(|_| "300".into()))?;
         Ok(Self {
             bind,
             docs_index_url,
@@ -39,7 +39,7 @@ impl Config {
     }
 }
 
-fn bind_address(value: String) -> Result<SocketAddr, ConfigError> {
+fn bind_address(value: &str) -> Result<SocketAddr, ConfigError> {
     let bind = value
         .parse::<SocketAddr>()
         .map_err(|error| ConfigError::Invalid("DOCS_MCP_BIND", error.to_string()))?;
@@ -52,7 +52,7 @@ fn bind_address(value: String) -> Result<SocketAddr, ConfigError> {
     Ok(bind)
 }
 
-fn refresh_interval(value: String) -> Result<Duration, ConfigError> {
+fn refresh_interval(value: &str) -> Result<Duration, ConfigError> {
     if value.is_empty() || !value.bytes().all(|byte| byte.is_ascii_digit()) {
         return Err(ConfigError::Invalid(
             "DOCS_REFRESH_SECONDS",
@@ -156,7 +156,7 @@ mod tests {
     #[test]
     fn preserves_valid_docs_mcp_bind_addresses() {
         for value in ["127.0.0.1:8090", "[::1]:8091", "0.0.0.0:65535", "[::]:1"] {
-            let bind = bind_address(value.to_owned()).expect("valid bind address");
+            let bind = bind_address(value).expect("valid bind address");
             assert_eq!(bind.to_string(), value);
         }
     }
@@ -164,7 +164,7 @@ mod tests {
     #[test]
     fn rejects_invalid_docs_mcp_bind_addresses() {
         assert!(matches!(
-            bind_address("not-an-address".to_owned()),
+            bind_address("not-an-address"),
             Err(ConfigError::Invalid("DOCS_MCP_BIND", _))
         ));
     }
@@ -172,7 +172,7 @@ mod tests {
     #[test]
     fn rejects_a_zero_docs_mcp_bind_port() {
         assert!(matches!(
-            bind_address("127.0.0.1:0".to_owned()),
+            bind_address("127.0.0.1:0"),
             Err(ConfigError::Invalid("DOCS_MCP_BIND", _))
         ));
     }
@@ -180,20 +180,20 @@ mod tests {
     #[test]
     fn rejects_a_zero_docs_refresh_interval() {
         assert!(matches!(
-            refresh_interval("0".to_owned()),
+            refresh_interval("0"),
             Err(ConfigError::Invalid("DOCS_REFRESH_SECONDS", _))
         ));
     }
 
     #[test]
     fn accepts_the_largest_safe_docs_refresh_interval() {
-        assert!(refresh_interval(MAX_REFRESH_SECONDS.to_string()).is_ok());
+        assert!(refresh_interval(&MAX_REFRESH_SECONDS.to_string()).is_ok());
     }
 
     #[test]
     fn rejects_a_docs_refresh_interval_above_the_safe_maximum() {
         assert!(matches!(
-            refresh_interval((MAX_REFRESH_SECONDS + 1).to_string()),
+            refresh_interval(&(MAX_REFRESH_SECONDS + 1).to_string()),
             Err(ConfigError::Invalid("DOCS_REFRESH_SECONDS", _))
         ));
     }
@@ -209,7 +209,7 @@ mod tests {
             "18446744073709551615",
         ] {
             assert!(matches!(
-                refresh_interval(value.to_owned()),
+                refresh_interval(value),
                 Err(ConfigError::Invalid("DOCS_REFRESH_SECONDS", _))
             ));
         }
