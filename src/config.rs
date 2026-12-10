@@ -278,6 +278,14 @@ mod tests {
     }
 
     #[test]
+    fn keeps_the_non_default_port_of_the_derived_docs_site_origin() {
+        assert_eq!(
+            allowed_origins("https://docs.fideslayer.com:8443/docs-index.json", None).unwrap(),
+            vec!["https://docs.fideslayer.com:8443".to_owned()]
+        );
+    }
+
+    #[test]
     fn deduplicates_configured_origins_after_trimming_and_normalizing_root_paths() {
         assert_eq!(
             allowed_origins(
