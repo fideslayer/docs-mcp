@@ -71,6 +71,7 @@ test("pre-push hook runs validation from the repository root when invoked from a
       `cargo:${resolvedRepo}`,
       `cargo:${resolvedRepo}`,
       `cargo:${resolvedRepo}`,
+      `cargo:${resolvedRepo}`,
       `npm:${resolvedRepo}`,
     ]);
   } finally {
@@ -112,6 +113,7 @@ test("pre-push hook fails with an install message when cargo-deny is missing", (
     assert.notEqual(result.status, 0, "pre-push hook must fail when cargo-deny is missing");
     assert.match(result.stderr, /cargo-deny is not installed\. Install it with: cargo install cargo-deny --locked/);
     assert.deepEqual(readFileSync(commandLog, "utf8").trim().split("\n"), [
+      `cargo:${resolvedRepo}`,
       `cargo:${resolvedRepo}`,
       `cargo:${resolvedRepo}`,
       `cargo:${resolvedRepo}`,
