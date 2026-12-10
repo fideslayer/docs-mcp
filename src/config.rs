@@ -406,6 +406,21 @@ mod tests {
     }
 
     #[test]
+    fn deduplicates_configured_origins_that_differ_only_by_scheme_casing() {
+        assert_eq!(
+            allowed_origins(
+                "https://docs.fideslayer.com/docs-index.json",
+                Some("HTTPS://app.fideslayer.com, https://app.fideslayer.com"),
+            )
+            .unwrap(),
+            vec![
+                "https://docs.fideslayer.com".to_owned(),
+                "https://app.fideslayer.com".to_owned(),
+            ]
+        );
+    }
+
+    #[test]
     fn rejects_invalid_configured_origins_at_the_config_boundary() {
         assert!(matches!(
             allowed_origins(
