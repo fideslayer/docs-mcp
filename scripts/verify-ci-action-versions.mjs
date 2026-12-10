@@ -32,6 +32,15 @@ test("CI Rust toolchain honors the package MSRV", async () => {
   assert.equal(toolchain, msrv);
 });
 
+test("CI treats Rust documentation warnings as failures", async () => {
+  const workflow = await readFile(workflowPath, "utf8");
+
+  assert.match(
+    workflow,
+    /run: RUSTDOCFLAGS='-D warnings' cargo doc --locked --no-deps --document-private-items/,
+  );
+});
+
 test("CI Worker job runs the complete Worker validation pipeline", async () => {
   const workflow = await readFile(workflowPath, "utf8");
   const workerJob = workflow.match(/  worker:\n(?<body>[\s\S]+?)\n  deploy:/)?.groups?.body;

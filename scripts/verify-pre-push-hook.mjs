@@ -78,14 +78,14 @@ function verifyHookExecution(failArgs, expectedCommands) {
 }
 
 test("pre-push hook runs validation from the repository root when invoked from a nested directory", () => {
-  verifyHookExecution("", ["cargo", "cargo", "cargo", "cargo", "npm"]);
+  verifyHookExecution("", ["cargo", "cargo", "cargo", "cargo", "cargo", "npm"]);
 });
 
 for (const [failArgs, expectedCommands] of [
   ["fmt --all -- --check", ["cargo"]],
   ["nextest run --locked", ["cargo", "cargo"]],
   ["clippy --locked --all-targets --all-features -- -D warnings", ["cargo", "cargo", "cargo"]],
-  ["test", ["cargo", "cargo", "cargo", "cargo", "npm"]],
+  ["test", ["cargo", "cargo", "cargo", "cargo", "cargo", "npm"]],
 ]) {
   test(`pre-push hook stops when ${failArgs} fails`, () => {
     verifyHookExecution(failArgs, expectedCommands);
@@ -126,6 +126,7 @@ test("pre-push hook fails with an install message when cargo-deny is missing", (
     assert.notEqual(result.status, 0, "pre-push hook must fail when cargo-deny is missing");
     assert.match(result.stderr, /cargo-deny is not installed\. Install it with: cargo install cargo-deny --locked/);
     assert.deepEqual(readFileSync(commandLog, "utf8").trim().split("\n"), [
+      `cargo:${resolvedRepo}`,
       `cargo:${resolvedRepo}`,
       `cargo:${resolvedRepo}`,
       `cargo:${resolvedRepo}`,
