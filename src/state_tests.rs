@@ -163,12 +163,7 @@ async fn serves_stale_cache_when_refresh_validation_fails() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
         .and(path("/docs-index.json"))
-        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
-            "schemaVersion": 1,
-            "generatedAt": "now",
-            "source": "test",
-            "documents": []
-        })))
+        .respond_with(ResponseTemplate::new(200).set_body_json(valid_index_payload()))
         .mount(&server)
         .await;
     let state = AppState::new(
@@ -194,7 +189,10 @@ async fn serves_stale_cache_when_refresh_validation_fails() {
         .mount(&server)
         .await;
 
-    assert!(state.ensure_fresh().await.unwrap().documents.is_empty());
+    let stale = state.ensure_fresh().await.unwrap();
+    assert_eq!(stale.documents.len(), 1);
+    assert_eq!(stale.documents[0].slug, "quickstart");
+    assert_eq!(stale.documents[0].markdown, "Create a Flow.");
 }
 
 #[tokio::test]
