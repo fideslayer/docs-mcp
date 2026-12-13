@@ -9,7 +9,6 @@ import { fileURLToPath } from "node:url";
 
 const hookPath = new URL("../.githooks/pre-push", import.meta.url);
 
-
 test("pre-push hook fails immediately when a validation command fails", async () => {
   const hook = await readFile(hookPath, "utf8");
 
@@ -23,6 +22,7 @@ test("pre-push hook runs both the Rust and Worker validation pipelines in order"
     "cargo fmt --all -- --check",
     "cargo nextest run --locked",
     "cargo clippy --locked --all-targets --all-features -- -D warnings",
+    "RUSTDOCFLAGS='-D warnings' cargo doc --locked --no-deps --document-private-items",
     "npm test",
   ];
   const positions = steps.map((step) => {
@@ -51,7 +51,7 @@ function verifyHookExecution(failArgs, expectedCommands) {
     execFileSync("git", ["init", "--quiet"], { cwd: repo, env: fixtureEnvironment });
     mkdirSync(nestedDirectory, { recursive: true });
     mkdirSync(binDirectory);
-    for (const command of ["cargo", "npm"]) {
+    for (const command of ["cargo", "cargo-deny", "npm"]) {
       const commandPath = join(binDirectory, command);
       writeFileSync(commandPath, commandStub);
       chmodSync(commandPath, 0o755);
