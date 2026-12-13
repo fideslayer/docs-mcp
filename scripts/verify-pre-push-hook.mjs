@@ -137,3 +137,49 @@ test("pre-push hook fails with an install message when cargo-deny is missing", (
     rmSync(repo, { recursive: true, force: true });
   }
 });
+
+test("pre-push hook calls only commands the fixture stubs", () => {
+  const repo = mkdtempSync(join(tmpdir(), "docs-mcp-pre-push-"));
+  const binDirectory = join(repo, "bin");
+  const commandLog = join(repo, "commands.log");
+  const resolvedRepo = realpathSync(repo);
+  const fixtureEnvironment = { ...process.env };
+  for (const variable of execFileSync("git", ["rev-parse", "--local-env-vars"], { encoding: "utf8" })
+    .trim()
+    .split("\n")) {
+    delete fixtureEnvironment[variable];
+  }
+  const commandStub = `#!/usr/bin/env sh\nprintf '%s:%s\\n' "${"${0##*/}"}" "$PWD" >> "$PRE_PUSH_COMMAND_LOG"\n`;
+  const systemCommand = (command) => execFileSync("sh", ["-c", `command -v ${command}`], { encoding: "utf8" }).trim();
+  try {
+    execFileSync("git", ["init", "--quiet"], { cwd: repo, env: fixtureEnvironment });
+    mkdirSync(binDirectory);
+    // shortcut: links only git and sh; the hook must reach every other command through a stub
+    symlinkSync(systemCommand("git"), join(binDirectory, "git"));
+    symlinkSync(systemCommand("sh"), join(binDirectory, "sh"));
+    for (const command of ["cargo", "cargo-deny", "npm"]) {
+      const commandPath = join(binDirectory, command);
+      writeFileSync(commandPath, commandStub);
+      chmodSync(commandPath, 0o755);
+    }
+
+    const result = spawnSync(systemCommand("sh"), [fileURLToPath(hookPath)], {
+      cwd: repo,
+      encoding: "utf8",
+      env: {
+        ...fixtureEnvironment,
+        PATH: binDirectory,
+        PRE_PUSH_COMMAND_LOG: commandLog,
+      },
+    });
+
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(readFileSync(commandLog, "utf8").trim().split("\n"), [
+      ...Array(5).fill(`cargo:${resolvedRepo}`),
+      `npm:${resolvedRepo}`,
+    ]);
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
