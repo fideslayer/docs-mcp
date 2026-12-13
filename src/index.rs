@@ -107,7 +107,7 @@ impl DocsIndex {
     pub fn search(&self, query: &str, limit: usize, locale: Option<&str>) -> Vec<&Document> {
         let terms: Vec<_> = query
             .split_whitespace()
-            .map(|term| term.to_lowercase())
+            .map(str::to_lowercase)
             .collect();
         if terms.is_empty() {
             return Vec::new();
