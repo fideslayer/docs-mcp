@@ -164,4 +164,6 @@ fn origin(variable: &'static str, value: &str, allow_path: bool) -> Result<Strin
 }
 
 #[cfg(test)]
+mod index_url_tests;
+#[cfg(test)]
 mod tests;
