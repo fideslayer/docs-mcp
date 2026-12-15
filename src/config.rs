@@ -112,6 +112,30 @@ fn allowed_origins(
 }
 
 fn origin(variable: &'static str, value: &str, allow_path: bool) -> Result<String, ConfigError> {
+    // `Url::parse` is WHATWG-lenient (`https:host`, stripped tabs, empty user
+    // info `https://@host`); keep the strict rejections of the old parser.
+    let Some((_, rest)) = value.split_once("://") else {
+        return Err(ConfigError::Invalid(
+            variable,
+            "must include a scheme and an authority".into(),
+        ));
+    };
+    if value.chars().any(|c| c.is_ascii_control() || c == ' ') {
+        return Err(ConfigError::Invalid(
+            variable,
+            "must not include whitespace or control characters".into(),
+        ));
+    }
+    if rest
+        .split(['/', '?', '#'])
+        .next()
+        .is_some_and(|authority| authority.contains('@'))
+    {
+        return Err(ConfigError::Invalid(
+            variable,
+            "must not include user info".into(),
+        ));
+    }
     let url =
         Url::parse(value).map_err(|error| ConfigError::Invalid(variable, error.to_string()))?;
     if !url.username().is_empty() || url.password().is_some() {

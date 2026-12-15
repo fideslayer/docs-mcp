@@ -354,3 +354,38 @@ fn rejects_origins_without_a_tuple_origin() {
         );
     }
 }
+
+#[test]
+fn rejects_lenient_url_forms_the_old_parser_rejected() {
+    for value in [
+        "https://@app.fideslayer.com",
+        "https://:@app.fideslayer.com",
+        "https:app.fideslayer.com",
+        "https://app.fideslayer.com\t",
+        "https://app\n.fideslayer.com",
+        "https://app.fideslayer.com\\@evil.example",
+        "foo://host",
+    ] {
+        assert!(
+            origin("DOCS_MCP_ALLOWED_ORIGINS", value, false).is_err(),
+            "expected {value:?} to be rejected"
+        );
+    }
+}
+
+#[test]
+fn normalizes_mixed_case_and_ipv6_origins() {
+    assert_eq!(
+        origin(
+            "DOCS_MCP_ALLOWED_ORIGINS",
+            "HTTPS://App.FidesLayer.com/",
+            false
+        )
+        .unwrap(),
+        "https://app.fideslayer.com"
+    );
+    assert_eq!(
+        origin("DOCS_MCP_ALLOWED_ORIGINS", "http://[::1]:8080", false).unwrap(),
+        "http://[::1]:8080"
+    );
+}
