@@ -27,12 +27,6 @@ The Cloudflare Worker caches the bundle with the Cloudflare Cache API. The nativ
 
 ## Local development
 
-Install the repository's tracked pre-push checks once per clone:
-
-```sh
-./scripts/install-hooks.sh
-```
-
 ```sh
 npm ci
 npm test
@@ -41,7 +35,7 @@ npm run dev
 
 ## Native Rust development
 
-To exercise the native Rust server independently, install `cargo-nextest` first if it is not already available. The native test command and the tracked pre-push hook both require it:
+To exercise the native Rust server independently, install `cargo-nextest` first if it is not already available. The native test command requires it:
 
 ```sh
 cargo install cargo-nextest --locked
