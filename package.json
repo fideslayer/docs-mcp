@@ -16,7 +16,7 @@
     "zod": "^4.1.12"
   },
   "overrides": {
-    "hono": "^4.13.7"
+    "hono": "^4.13.27"
   },
   "devDependencies": {
     "@types/node": "^26.5.0",
