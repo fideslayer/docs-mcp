@@ -75,10 +75,10 @@ fn refresh_interval(value: &str) -> Result<Duration, ConfigError> {
 fn docs_index_url(value: String) -> Result<String, ConfigError> {
     let url = Url::parse(&value)
         .map_err(|error| ConfigError::Invalid("DOCS_INDEX_URL", error.to_string()))?;
-    if url.scheme() != "https" {
+    if !matches!(url.scheme(), "http" | "https") {
         return Err(ConfigError::Invalid(
             "DOCS_INDEX_URL",
-            "must use https".into(),
+            "must use http or https".into(),
         ));
     }
     if url.fragment().is_some() {

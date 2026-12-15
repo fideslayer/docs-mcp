@@ -68,7 +68,7 @@ fn rejects_non_canonical_docs_refresh_intervals() {
 #[test]
 fn rejects_insecure_or_malformed_docs_index_urls() {
     for value in [
-        "http://docs.fideslayer.com/docs-index.json",
+        "ftp://docs.fideslayer.com/docs-index.json",
         "https://",
         "https://:443/docs-index.json",
     ] {
@@ -77,6 +77,16 @@ fn rejects_insecure_or_malformed_docs_index_urls() {
             Err(ConfigError::Invalid("DOCS_INDEX_URL", _))
         ));
     }
+}
+
+#[test]
+fn accepts_http_docs_index_urls_for_in_network_sources() {
+    let accepted = docs_index_url("http://docs/docs-index.json".to_owned())
+        .expect("in-network http index accepted");
+    assert_eq!(accepted, "http://docs/docs-index.json");
+
+    let origins = allowed_origins(&accepted, None).expect("origins resolved");
+    assert_eq!(origins, vec!["http://docs".to_owned()]);
 }
 
 #[test]

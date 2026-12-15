@@ -62,7 +62,7 @@ POST http://127.0.0.1:8787/mcp
 
 The native Rust server supports only the MCP 2026-07-28 Streamable HTTP protocol version.
 
-The native Rust server requires `DOCS_INDEX_URL` to use an HTTPS endpoint. The Worker does not validate its optional `DOCS_INDEX_URL` binding, so configure that value as an HTTPS endpoint too. Rust tests that need a local mock source construct `Config` directly rather than setting this environment variable.
+The native Rust server accepts `DOCS_INDEX_URL` with an `http` or `https` scheme, so in-network sources such as `http://docs/docs-index.json` work. The Worker does not validate its optional `DOCS_INDEX_URL` binding, so configure that value as an HTTPS endpoint too. Rust tests that need a local mock source construct `Config` directly rather than setting this environment variable.
 
 ## Configuration
 
