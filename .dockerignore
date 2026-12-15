@@ -1,0 +1,10 @@
+.git
+target/
+node_modules/
+.wrangler/
+worker/
+scripts/
+.github/
+.changeset/
+.env
+.env.*
