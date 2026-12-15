@@ -89,7 +89,11 @@ async function loadIndex(env: Env, waitUntil: WaitUntil): Promise<DocsIndex> {
         "x-docs-fetched-at": String(Date.now()),
       },
     });
-    await cache.put(key, cacheResponse);
+    try {
+      await cache.put(key, cacheResponse);
+    } catch (error) {
+      console.error("docs index cache write failed", error);
+    }
     track(env, waitUntil, "docs_index", "refresh", 0, index.documents.length);
     return index;
   } catch (error) {

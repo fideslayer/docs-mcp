@@ -39,14 +39,14 @@ Recorded event families are:
 
 - `http:health`, `http:mcp`, and `http:other`
 - `tool:search_docs`, `tool:fetch_doc`, and `tool:list_sections`
-- `document:search_result` and `document:fetch_doc` for aggregate documentation-demand review
+- `document:search_result` for aggregate documentation-discovery review
 - `docs_index` cache hits, refreshes, stale-cache fallbacks, and errors
 
-Each data point uses `index1` for the event family, `blob1` for the fixed service identity, `blob2` for the outcome, and `blob3` only for a known public documentation slug. `double1`/`double2` hold duration and a context-specific value. Tool-call values are result counts or HTTP status; search-result values are one-based ranks. Raw queries, document contents, session IDs, user identifiers, and unknown requested slugs are not recorded.
+Each data point uses `index1` for the event family, `blob1` for the fixed service identity, `blob2` for the outcome, and `blob3` only for a known public documentation slug, from a search result or an exact fetch request. `double1`/`double2` hold duration and a context-specific value. Tool-call values are result counts or HTTP status; search-result values are one-based ranks. Raw queries, document contents, session IDs, user identifiers, and unknown requested slugs are not recorded.
 
 ### Adoption review
 
-Use the Cloudflare Analytics Engine SQL API to review the last 30 days after the new telemetry has propagated. The tool query shows which agent capabilities are adopted; `document:fetch_doc` is the strongest signal of explicitly requested documentation, while `document:search_result` shows documentation surfaced by searches and its average rank. `list_sections` represents discovery of the catalog, not demand for every document it returns.
+Use the Cloudflare Analytics Engine SQL API to review the last 30 days after the new telemetry has propagated. The tool query shows aggregate adoption and outcomes for each agent capability. `document:search_result` shows documentation surfaced by searches and its average rank. `list_sections` represents discovery of the catalog, not demand for every document it returns.
 
 ```sql
 -- Tool adoption and outcome
@@ -62,13 +62,14 @@ WHERE timestamp >= NOW() - INTERVAL '30' DAY
 GROUP BY event, outcome
 ORDER BY calls DESC;
 
--- Documentation agents explicitly fetched: the primary demand signal
+-- Documentation requested with an exact fetch; only known slugs are recorded
 SELECT
   blob3 AS document_slug,
   SUM(_sample_interval) AS fetches
 FROM docs_mcp_analytics
 WHERE timestamp >= NOW() - INTERVAL '30' DAY
-  AND index1 = 'document:fetch_doc'
+  AND index1 = 'tool:fetch_doc'
+  AND blob2 = 'ok'
   AND blob3 != ''
 GROUP BY document_slug
 ORDER BY fetches DESC;
