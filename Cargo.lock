@@ -304,7 +304,6 @@ name = "fideslayer-docs-mcp"
 version = "0.1.0"
 dependencies = [
  "axum",
- "http",
  "opentelemetry",
  "opentelemetry-otlp",
  "opentelemetry_sdk",

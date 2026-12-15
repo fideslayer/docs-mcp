@@ -320,3 +320,72 @@ fn rejects_origins_without_a_scheme_or_authority() {
         );
     }
 }
+
+#[test]
+fn drops_the_default_port_from_configured_origins() {
+    assert_eq!(
+        allowed_origins(
+            "https://docs.fideslayer.com:443/docs-index.json",
+            Some("https://app.fideslayer.com:443, http://localhost:80"),
+        )
+        .unwrap(),
+        vec![
+            "https://docs.fideslayer.com".to_owned(),
+            "https://app.fideslayer.com".to_owned(),
+            "http://localhost".to_owned(),
+        ]
+    );
+}
+
+#[test]
+fn serializes_internationalized_hosts_as_punycode() {
+    assert_eq!(
+        origin("DOCS_MCP_ALLOWED_ORIGINS", "https://bücher.example", false).unwrap(),
+        "https://xn--bcher-kva.example"
+    );
+}
+
+#[test]
+fn rejects_origins_without_a_tuple_origin() {
+    for value in ["mailto:docs@fideslayer.com", "file:///etc/passwd"] {
+        assert!(
+            origin("DOCS_MCP_ALLOWED_ORIGINS", value, false).is_err(),
+            "expected {value} to be rejected"
+        );
+    }
+}
+
+#[test]
+fn rejects_lenient_url_forms_the_old_parser_rejected() {
+    for value in [
+        "https://@app.fideslayer.com",
+        "https://:@app.fideslayer.com",
+        "https:app.fideslayer.com",
+        "https://app.fideslayer.com\t",
+        "https://app\n.fideslayer.com",
+        "https://app.fideslayer.com\\@evil.example",
+        "foo://host",
+    ] {
+        assert!(
+            origin("DOCS_MCP_ALLOWED_ORIGINS", value, false).is_err(),
+            "expected {value:?} to be rejected"
+        );
+    }
+}
+
+#[test]
+fn normalizes_mixed_case_and_ipv6_origins() {
+    assert_eq!(
+        origin(
+            "DOCS_MCP_ALLOWED_ORIGINS",
+            "HTTPS://App.FidesLayer.com/",
+            false
+        )
+        .unwrap(),
+        "https://app.fideslayer.com"
+    );
+    assert_eq!(
+        origin("DOCS_MCP_ALLOWED_ORIGINS", "http://[::1]:8080", false).unwrap(),
+        "http://[::1]:8080"
+    );
+}
