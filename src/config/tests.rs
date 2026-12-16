@@ -73,7 +73,7 @@ fn rejects_insecure_or_malformed_docs_index_urls() {
         "https://:443/docs-index.json",
     ] {
         assert!(matches!(
-            docs_index_url(value.to_owned()),
+            docs_index_url(value.to_owned(), false),
             Err(ConfigError::Invalid("DOCS_INDEX_URL", _))
         ));
     }
@@ -81,7 +81,13 @@ fn rejects_insecure_or_malformed_docs_index_urls() {
 
 #[test]
 fn accepts_case_insensitive_https_docs_index_urls() {
-    assert!(docs_index_url("HTTPS://docs.fideslayer.com/docs-index.json".to_owned()).is_ok());
+    assert!(
+        docs_index_url(
+            "HTTPS://docs.fideslayer.com/docs-index.json".to_owned(),
+            false
+        )
+        .is_ok()
+    );
 }
 
 #[test]
@@ -91,7 +97,7 @@ fn accepts_case_varied_https_scheme_and_canonicalizes_origin() {
         "Https://docs.fideslayer.com/docs-index.json",
         "hTTpS://docs.fideslayer.com/docs-index.json",
     ] {
-        let accepted = docs_index_url(value.to_owned()).expect("case-varied https accepted");
+        let accepted = docs_index_url(value.to_owned(), false).expect("case-varied https accepted");
         assert_eq!(accepted, value);
 
         let origins = allowed_origins(&accepted, None).expect("origins resolved");
@@ -102,7 +108,10 @@ fn accepts_case_varied_https_scheme_and_canonicalizes_origin() {
 #[test]
 fn rejects_docs_index_urls_with_user_info() {
     assert!(matches!(
-        docs_index_url("https://reader:secret@docs.fideslayer.com/docs-index.json".to_owned()),
+        docs_index_url(
+            "https://reader:secret@docs.fideslayer.com/docs-index.json".to_owned(),
+            false
+        ),
         Err(ConfigError::Invalid("DOCS_INDEX_URL", _))
     ));
 }
@@ -121,7 +130,10 @@ fn rejects_configured_origins_with_user_info() {
 #[test]
 fn rejects_docs_index_urls_with_fragments() {
     assert!(matches!(
-        docs_index_url("https://docs.fideslayer.com/docs-index.json#preview".to_owned()),
+        docs_index_url(
+            "https://docs.fideslayer.com/docs-index.json#preview".to_owned(),
+            false
+        ),
         Err(ConfigError::Invalid("DOCS_INDEX_URL", _))
     ));
 }
@@ -129,7 +141,11 @@ fn rejects_docs_index_urls_with_fragments() {
 #[test]
 fn accepts_docs_index_urls_with_non_default_https_ports() {
     assert_eq!(
-        docs_index_url("https://docs.fideslayer.com:8443/docs-index.json".to_owned()).unwrap(),
+        docs_index_url(
+            "https://docs.fideslayer.com:8443/docs-index.json".to_owned(),
+            false
+        )
+        .unwrap(),
         "https://docs.fideslayer.com:8443/docs-index.json"
     );
 }

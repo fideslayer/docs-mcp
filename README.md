@@ -62,7 +62,7 @@ POST http://127.0.0.1:8787/mcp
 
 The native Rust server supports only the MCP 2026-07-28 Streamable HTTP protocol version.
 
-The native Rust server accepts `DOCS_INDEX_URL` with an `http` or `https` scheme, so in-network sources such as `http://docs/docs-index.json` work. The Worker does not validate its optional `DOCS_INDEX_URL` binding, so configure that value as an HTTPS endpoint too. Rust tests that need a local mock source construct `Config` directly rather than setting this environment variable.
+The native Rust server requires `DOCS_INDEX_URL` to use HTTPS. Set `DOCS_MCP_ALLOW_HTTP_INDEX=true` to also accept an `http` URL for an in-network source such as `http://docs/docs-index.json`; other schemes are always rejected. The Worker does not validate its optional `DOCS_INDEX_URL` binding, so configure that value as an HTTPS endpoint too. Rust tests that need a local mock source construct `Config` directly rather than setting this environment variable.
 
 ## Configuration
 
@@ -73,6 +73,7 @@ The native Rust server accepts `DOCS_INDEX_URL` with an `http` or `https` scheme
 | `MCP_ANALYTICS` | Worker | configured in `wrangler.jsonc` | Analytics Engine binding for operational telemetry |
 | `DOCS_MCP_BIND` | Rust binary | `127.0.0.1:8090` | Local HTTP bind address; the Worker does not read this variable |
 | `DOCS_MCP_ALLOWED_ORIGINS` | Rust binary | unset | Optional comma-separated extra browser origins allowed to call the native MCP endpoint. Each value must be an origin without a path or query; fragments are ignored during origin canonicalization and duplicates are ignored. |
+| `DOCS_MCP_ALLOW_HTTP_INDEX` | Rust binary | unset | Set to `true` to accept an `http` scheme for `DOCS_INDEX_URL`, for private in-network sources. HTTPS remains the default. |
 
 The Worker uses `MCP_ANALYTICS`, `DOCS_INDEX_URL`, and `DOCS_REFRESH_SECONDS`. The Rust binary derives the documentation site's browser origin automatically and accepts `DOCS_MCP_ALLOWED_ORIGINS` only when local development needs additional browsers to call its MCP endpoint; it does not change the docs index source.
 
