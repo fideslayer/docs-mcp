@@ -23,9 +23,11 @@ impl Config {
     pub fn from_env() -> Result<Self, ConfigError> {
         let bind =
             bind_address(&env::var("DOCS_MCP_BIND").unwrap_or_else(|_| "127.0.0.1:8090".into()))?;
+        let allow_http_index = env::var("DOCS_MCP_ALLOW_HTTP_INDEX").as_deref() == Ok("true");
         let docs_index_url = docs_index_url(
             env::var("DOCS_INDEX_URL")
                 .unwrap_or_else(|_| "https://docs.fideslayer.com/docs-index.json".into()),
+            allow_http_index,
         )?;
         let configured_origins = env::var("DOCS_MCP_ALLOWED_ORIGINS").ok();
         let allowed_origins = allowed_origins(&docs_index_url, configured_origins.as_deref())?;
@@ -72,13 +74,14 @@ fn refresh_interval(value: &str) -> Result<Duration, ConfigError> {
     Ok(Duration::from_secs(refresh_seconds))
 }
 
-fn docs_index_url(value: String) -> Result<String, ConfigError> {
+fn docs_index_url(value: String, allow_http: bool) -> Result<String, ConfigError> {
     let url = Url::parse(&value)
         .map_err(|error| ConfigError::Invalid("DOCS_INDEX_URL", error.to_string()))?;
-    if url.scheme() != "https" {
+    let scheme_allowed = url.scheme() == "https" || (allow_http && url.scheme() == "http");
+    if !scheme_allowed {
         return Err(ConfigError::Invalid(
             "DOCS_INDEX_URL",
-            "must use https".into(),
+            "must use https, or http when DOCS_MCP_ALLOW_HTTP_INDEX=true".into(),
         ));
     }
     if url.fragment().is_some() {
@@ -163,5 +166,7 @@ fn origin(variable: &'static str, value: &str, allow_path: bool) -> Result<Strin
     Ok(origin.ascii_serialization())
 }
 
+#[cfg(test)]
+mod index_url_tests;
 #[cfg(test)]
 mod tests;

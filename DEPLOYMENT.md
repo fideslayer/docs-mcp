@@ -17,7 +17,7 @@ docs.fideslayer.com/health
 
 The TypeScript Worker in `wrangler.jsonc` attaches only the `/mcp*` and `/health` routes to `docs.fideslayer.com`. Cloudflare Pages continues to serve the documentation routes and generated artifacts.
 
-The Worker uses the MCP SDK Web Standard Streamable HTTP transport in stateless mode. Every JSON-RPC request creates a request-scoped MCP server and transport; the Worker does not issue, require, or persist `Mcp-Session-Id` values. No Docker image, Container runtime, Container Registry, or Durable Object is involved.
+The Worker uses the MCP SDK Web Standard Streamable HTTP transport in stateless mode. Every JSON-RPC request creates a request-scoped MCP server and transport; the Worker does not issue, require, or persist `Mcp-Session-Id` values. The Cloudflare Worker deployment does not use the image; the Dockerfile builds a separate self-hosted image of the Rust service. No Container runtime, Container Registry, or Durable Object is involved in the Worker.
 
 ## Public contract
 
