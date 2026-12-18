@@ -25,9 +25,9 @@ tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "sync",
 tower-http = { version = "0.7", features = ["trace"] }
 tracing = "0.1"
 opentelemetry = "0.33"
-opentelemetry-otlp = { version = "0.32", default-features = false, features = ["trace", "http-proto", "reqwest-blocking-client"] }
-opentelemetry_sdk = { version = "0.32", features = ["rt-tokio"] }
-tracing-opentelemetry = "0.33"
+opentelemetry-otlp = { version = "0.33", default-features = false, features = ["trace", "http-proto", "reqwest-blocking-client"] }
+opentelemetry_sdk = { version = "0.33", features = ["rt-tokio"] }
+tracing-opentelemetry = "0.34"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 
 [dev-dependencies]
