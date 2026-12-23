@@ -34,7 +34,7 @@ pub struct FetchInput {
     pub slug: String,
 }
 
-#[tool_router]
+#[tool_router(vis = "pub")]
 impl DocsMcp {
     pub fn new(state: Arc<AppState>) -> Self {
         Self { state }
