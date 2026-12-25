@@ -365,6 +365,14 @@ test("reports docs index failures with a typed kind", () => {
     () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument }, { ...validDocument }] }),
     (error) => error instanceof DocsIndexError && error.kind === "duplicate_slug",
   );
+  assert.throws(
+    () => validateIndex({ schemaVersion: 1, generatedAt: "", source: "test", documents: [] }),
+    (error) => error instanceof DocsIndexError && error.kind === "invalid_metadata",
+  );
+  assert.throws(
+    () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{}] }),
+    (error) => error instanceof DocsIndexError && error.kind === "invalid_document",
+  );
 });
 
 test("reports invalid refresh intervals with a typed kind", () => {
