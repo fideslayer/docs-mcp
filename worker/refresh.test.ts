@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { ConfigError, DocsIndexError } from "./errors.ts";
 import { validateIndex } from "./index-validation.ts";
 import { refreshSeconds } from "./refresh.ts";
 
@@ -349,4 +350,34 @@ test("rejects blank, non-canonical, invisible-format-only, or non-string optiona
       /docs index contains an invalid document/,
     );
   }
+});
+
+test("reports docs index failures with a typed kind", () => {
+  assert.throws(
+    () => validateIndex(null),
+    (error) => error instanceof DocsIndexError && error.kind === "not_object" && error instanceof Error,
+  );
+  assert.throws(
+    () => validateIndex({ schemaVersion: 2, generatedAt: "now", source: "test", documents: [] }),
+    (error) => error instanceof DocsIndexError && error.kind === "unsupported_schema",
+  );
+  assert.throws(
+    () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{ ...validDocument }, { ...validDocument }] }),
+    (error) => error instanceof DocsIndexError && error.kind === "duplicate_slug",
+  );
+  assert.throws(
+    () => validateIndex({ schemaVersion: 1, generatedAt: "", source: "test", documents: [] }),
+    (error) => error instanceof DocsIndexError && error.kind === "invalid_metadata",
+  );
+  assert.throws(
+    () => validateIndex({ schemaVersion: 1, generatedAt: "now", source: "test", documents: [{}] }),
+    (error) => error instanceof DocsIndexError && error.kind === "invalid_document",
+  );
+});
+
+test("reports invalid refresh intervals with a typed kind", () => {
+  assert.throws(
+    () => refreshSeconds("0"),
+    (error) => error instanceof ConfigError && error.kind === "invalid_refresh_seconds",
+  );
 });

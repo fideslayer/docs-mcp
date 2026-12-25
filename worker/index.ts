@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 
+import { DocsIndexError } from "./errors.ts";
 import { validateIndex, type DocsIndex, type Document } from "./index-validation.ts";
 import { refreshSeconds } from "./refresh.ts";
 import { searchDocuments } from "./search.ts";
@@ -78,7 +79,7 @@ async function loadIndex(env: Env, waitUntil: WaitUntil): Promise<DocsIndex> {
   try {
     const response = await fetch(url, { cf: { cacheTtl: refreshInterval } });
     if (!response.ok) {
-      throw new Error(`docs index returned HTTP ${response.status}`);
+      throw new DocsIndexError("http_status", `docs index returned HTTP ${response.status}`);
     }
     const index = validateIndex(await response.json());
     const body = JSON.stringify(index);

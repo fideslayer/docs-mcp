@@ -1,3 +1,5 @@
+import { DocsIndexError } from "./errors.ts";
+
 export interface Document {
   slug: string;
   locale?: string;
@@ -54,22 +56,22 @@ function isDocument(value: unknown): value is Document {
 
 export function validateIndex(value: unknown): DocsIndex {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new Error("docs index is not an object");
+    throw new DocsIndexError("not_object", "docs index is not an object");
   }
   const index = value as Partial<DocsIndex>;
   if (index.schemaVersion !== 1) {
-    throw new Error(`unsupported docs index schema ${index.schemaVersion}`);
+    throw new DocsIndexError("unsupported_schema", `unsupported docs index schema ${index.schemaVersion}`);
   }
   if (!isNonBlankString(index.generatedAt) || !isNonBlankString(index.source)) {
-    throw new Error("docs index has invalid metadata");
+    throw new DocsIndexError("invalid_metadata", "docs index has invalid metadata");
   }
   if (!Array.isArray(index.documents) || index.documents.some((document) => !isDocument(document))) {
-    throw new Error("docs index contains an invalid document");
+    throw new DocsIndexError("invalid_document", "docs index contains an invalid document");
   }
   const slugs = new Set<string>();
   for (const document of index.documents) {
     if (slugs.has(document.slug)) {
-      throw new Error(`docs index contains a duplicate slug: ${document.slug}`);
+      throw new DocsIndexError("duplicate_slug", `docs index contains a duplicate slug: ${document.slug}`);
     }
     slugs.add(document.slug);
   }
