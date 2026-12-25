@@ -3,9 +3,9 @@ use std::{sync::Arc, time::Duration};
 use axum::{Json, Router, routing::get};
 use serde_json::json;
 use tokio::net::TcpListener;
-use tower_http::trace::TraceLayer;
 use tracing::info;
 
+mod http_trace;
 mod telemetry;
 
 use fideslayer_docs_mcp::{config::Config, server::DocsMcp, state::AppState};
@@ -36,7 +36,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let app = Router::new()
         .route("/health", get(health))
         .nest_service("/mcp", mcp_service)
-        .layer(TraceLayer::new_for_http());
+        .layer(http_trace::layer());
     let listener = TcpListener::bind(bind).await?;
     info!(%bind, "FidesLayer docs MCP listening");
     axum::serve(listener, app).await?;
