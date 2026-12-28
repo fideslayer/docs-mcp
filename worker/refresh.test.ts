@@ -386,6 +386,6 @@ test("reports invalid refresh intervals with a typed kind", () => {
 test("reports an overflowing refresh interval with a typed kind", () => {
   assert.throws(
     () => refreshSeconds(String(maxSafeRefreshSeconds + 1)),
-    (error) => error instanceof ConfigError && error.kind === "invalid_refresh_seconds",
+    (error) => error instanceof ConfigError && error.name === "ConfigError" && error.kind === "invalid_refresh_seconds",
   );
 });
