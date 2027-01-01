@@ -29,6 +29,6 @@
     "eslint": "^9.39.5",
     "eslint-config-agent": "^3.1.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "wrangler": "^4.176.0"
+    "wrangler": "^4.177.0"
   }
 }
