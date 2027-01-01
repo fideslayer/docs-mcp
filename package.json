@@ -6,7 +6,7 @@
   "scripts": {
     "deploy": "wrangler deploy",
     "dev": "wrangler dev",
-    "typecheck": "wrangler types && tsc --noEmit",
+    "typecheck": "wrangler types && tsc6 --noEmit",
     "test": "npm run typecheck && npm run test:worker-config && npm run test:ci-actions",
     "test:ci-actions": "node --test scripts/verify-ci-action-versions.mjs",
     "test:worker-config": "node --experimental-strip-types --test worker/cache.test.ts worker/index.test.ts worker/index-mcp-prefix.test.ts worker/index-limits.test.ts worker/refresh.test.ts worker/search.test.ts",
