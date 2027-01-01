@@ -30,7 +30,7 @@ The Cloudflare Worker caches the bundle with the Cloudflare Cache API. The nativ
 ```sh
 npm ci
 npm test
-npm run lint # ratchet: fails on any new warning
+npm run lint # ratchet: fails when warnings exceed the 164 limit
 npm run dev
 ```
 
