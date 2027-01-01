@@ -34,6 +34,8 @@ npm run lint # ratchet: fails on any new warning
 npm run dev
 ```
 
+ESLint's `eslint-config-agent` preset pulls in `eslint-config-developit` (GPL-3.0) as a dev-only dependency. License review: it is a development tool, is not distributed with the Worker, and has no effect on the deployed Worker. `npm run typecheck` runs TypeScript 6 through `tsc6` (the `typescript` alias pins `@typescript/typescript6`); the TypeScript 7 native compiler (`@typescript/native`) serves the ESLint tooling only.
+
 ## Native Rust development
 
 To exercise the native Rust server independently, install `cargo-nextest` first if it is not already available. The native test command requires it:
