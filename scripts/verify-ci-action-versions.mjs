@@ -48,6 +48,7 @@ test("CI Worker job runs the complete Worker validation pipeline", async () => {
   assert.ok(workerJob, "CI must define a Worker job before deployment.");
   const steps = [
     "run: npm ci",
+    "run: npm run lint",
     "run: npm run typecheck",
     "run: npm run test:worker-config",
     "run: npm run test:ci-actions",
