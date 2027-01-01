@@ -1,6 +1,6 @@
-import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { ciError } from "./verify-ci-action-errors.mjs";
 
 const workflowPath = new URL("../.github/workflows/ci.yml", import.meta.url);
 const cargoTomlPath = new URL("../Cargo.toml", import.meta.url);
@@ -9,13 +9,11 @@ test("CI uses only org-allowed actions pinned to full commit SHAs", async () => 
   const workflow = await readFile(workflowPath, "utf8");
   const uses = [...workflow.matchAll(/uses:\s*(\S+)/g)].map((match) => match[1]);
 
-  assert.ok(uses.length > 0, "CI must use at least one action");
+  if (uses.length === 0) throw ciError("no_actions");
   for (const ref of uses) {
-    assert.match(
-      ref,
-      /^(actions|docker|google-github-actions|opentofu)\/[^@\s]+@[0-9a-f]{40}$/,
-      `${ref} is outside the org Actions policy`,
-    );
+    if (!/^(actions|docker|google-github-actions|opentofu)\/[^@\s]+@[0-9a-f]{40}$/.test(ref)) {
+      throw ciError("action_outside_policy", ref);
+    }
   }
 });
 
@@ -27,25 +25,24 @@ test("CI Rust toolchain honors the package MSRV", async () => {
   const msrv = cargoToml.match(/^rust-version = "(\d+\.\d+)"$/m)?.[1];
   const toolchain = workflow.match(/rustup toolchain install (\d+\.\d+)\.\d+/)?.[1];
 
-  assert.ok(msrv, "Cargo.toml must declare a Rust MSRV");
-  assert.ok(toolchain, "CI must pin a Rust toolchain");
-  assert.equal(toolchain, msrv);
+  if (!msrv) throw ciError("msrv_missing");
+  if (!toolchain) throw ciError("toolchain_missing");
+  if (toolchain !== msrv) throw ciError("toolchain_msrv_mismatch", { toolchain, msrv });
 });
 
 test("CI treats Rust documentation warnings as failures", async () => {
   const workflow = await readFile(workflowPath, "utf8");
 
-  assert.match(
-    workflow,
-    /run: RUSTDOCFLAGS='-D warnings' cargo doc --locked --no-deps --document-private-items/,
-  );
+  if (!/run: RUSTDOCFLAGS='-D warnings' cargo doc --locked --no-deps --document-private-items/.test(workflow)) {
+    throw ciError("rustdoc_warnings_not_denied");
+  }
 });
 
 test("CI Worker job runs the complete Worker validation pipeline", async () => {
   const workflow = await readFile(workflowPath, "utf8");
   const workerJob = workflow.match(/  worker:\n(?<body>[\s\S]+?)\n  deploy:/)?.groups?.body;
 
-  assert.ok(workerJob, "CI must define a Worker job before deployment.");
+  if (!workerJob) throw ciError("worker_job_missing");
   const steps = [
     "run: npm ci",
     "run: npm run lint",
@@ -55,9 +52,11 @@ test("CI Worker job runs the complete Worker validation pipeline", async () => {
   ];
   const positions = steps.map((step) => {
     const position = workerJob.indexOf(step);
-    assert.ok(position !== -1, `Worker CI must run ${step}.`);
+    if (position === -1) throw ciError("worker_step_missing", step);
     return position;
   });
 
-  assert.deepEqual(positions.toSorted((a, b) => a - b), positions);
+  if (positions.some((position, index) => index > 0 && position < positions[index - 1])) {
+    throw ciError("worker_steps_out_of_order");
+  }
 });
