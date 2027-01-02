@@ -1,6 +1,6 @@
 // Typed errors for the docs MCP worker. Each failure kind has its own code so callers can
-// branch on `kind` instead of parsing messages. Messages are kept byte-for-byte identical to
-// the previous bare `new Error(string)` throws, so tool output does not change.
+// branch on `kind` instead of parsing messages. `name` is the class name, so logs and tool
+// errors (`String(error)`) start with it. Messages are unchanged.
 
 export type DocsIndexErrorKind =
   | "not_object"
@@ -18,6 +18,7 @@ export class DocsIndexError extends Error {
   constructor(kind: DocsIndexErrorKind, message: string) {
     super(message);
     this.kind = kind;
+    this.name = "DocsIndexError";
   }
 }
 
@@ -27,5 +28,6 @@ export class ConfigError extends Error {
   constructor(kind: ConfigErrorKind, message: string) {
     super(message);
     this.kind = kind;
+    this.name = "ConfigError";
   }
 }

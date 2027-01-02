@@ -217,3 +217,17 @@ test("serves a freshly fetched index when writing it to the cache fails", async 
   assert.equal(error.mock.calls[0].arguments[0], "docs index cache write failed");
   assert.ok(error.mock.calls[0].arguments[1] instanceof Error);
 });
+
+test("reports a named error when the docs index returns an HTTP failure", async (t) => {
+  const cachesBeforeTest = globalThis.caches;
+  Object.defineProperty(globalThis, "caches", {
+    configurable: true,
+    value: { default: { async match() { return undefined; }, async put() {} } },
+  });
+  t.after(() => Object.defineProperty(globalThis, "caches", { configurable: true, value: cachesBeforeTest }));
+  t.mock.method(globalThis, "fetch", async () => new Response("unavailable", { status: 503 }));
+
+  const response = await worker.fetch(searchRequest(), {}, context());
+
+  assert.match(await response.text(), /DocsIndexError: docs index returned HTTP 503/);
+});
