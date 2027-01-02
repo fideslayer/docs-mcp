@@ -30,8 +30,11 @@ The Cloudflare Worker caches the bundle with the Cloudflare Cache API. The nativ
 ```sh
 npm ci
 npm test
+npm run lint # ratchet: fails when warnings exceed the 164 limit
 npm run dev
 ```
+
+ESLint's `eslint-config-agent` preset pulls in `eslint-config-developit` (GPL-3.0) as a dev-only dependency. License review: it is a development tool, is not distributed with the Worker, and has no effect on the deployed Worker.
 
 ## Native Rust development
 

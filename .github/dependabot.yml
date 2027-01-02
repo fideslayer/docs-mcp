@@ -1,5 +1,10 @@
 version: 2
 updates:
+  # Keep "typescript" on the @typescript/typescript6 alias (TypeScript 6):
+  # typescript-eslint cannot use TypeScript 7 yet. Do not replace the alias
+  # with typescript@7 until typescript-eslint supports it.
+  # Keep "eslint" on 9.x: eslint-config-agent@3 requires eslint ^9.39.4.
+  # Revisit a major eslint bump when eslint-config-agent supports eslint 10.
   - package-ecosystem: npm
     directory: "/"
     schedule:

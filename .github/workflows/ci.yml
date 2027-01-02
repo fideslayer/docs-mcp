@@ -51,6 +51,8 @@ jobs:
           cache: npm
       - name: Install Worker dependencies
         run: npm ci
+      - name: Lint Worker
+        run: npm run lint
       - name: Typecheck Worker
         run: npm run typecheck
       - name: Test Worker configuration
